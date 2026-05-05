@@ -1,0 +1,127 @@
+/* ============ NIGHT PHASE EFFECTS ============ */
+.night-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        radial-gradient(ellipse at center, rgba(0, 0, 50, 0.85) 0%, rgba(0, 0, 0, 0.95) 100%);
+    pointer-events: none;
+    z-index: 999;
+    transition: opacity 0.5s ease;
+    animation: fadeIn 0.5s ease;
+}
+
+.night-particles {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 998;
+}
+
+.particle {
+    position: absolute;
+    background: var(--ghost-glow);
+    border-radius: 50%;
+    animation: float 3s ease-in-out infinite;
+    opacity: 0.3;
+    box-shadow: 0 0 5px var(--ghost-glow);
+}
+
+/* ============ GHOST SKILL EFFECT ============ */
+.ghost-skill-effect {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 250px;
+    height: 250px;
+    background: radial-gradient(circle, rgba(126, 200, 227, 0.4) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 997;
+    animation: ghostFloat 2s ease-in-out infinite;
+}
+
+/* ============ PROPHET VISION EFFECT ============ */
+.prophet-vision-effect {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        linear-gradient(0deg, 
+            rgba(0, 0, 0, 0.8) 0%, 
+            transparent 25%, 
+            transparent 75%, 
+            rgba(0, 0, 0, 0.8) 100%);
+    pointer-events: none;
+    z-index: 996;
+    animation: fadeIn 0.5s ease;
+}
+
+.prophet-vision-effect::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: 
+        repeating-linear-gradient(
+            0deg,
+            transparent,
+            transparent 2px,
+            rgba(0, 0, 0, 0.15) 2px,
+            rgba(0, 0, 0, 0.15) 4px
+        );
+}
+
+/* ============ SPECTRE INFECTION EFFECT ============ */
+.spectre-effect {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle, rgba(0, 255, 0, 0.1) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 997;
+    animation: pulse 2s ease-in-out infinite;
+}
+
+/* ============ MOON EFFECT ============ */
+.moon-effect {
+    position: fixed;
+    top: 30px;
+    right: 50px;
+    width: 80px;
+    height: 80px;
+    background: radial-gradient(circle, rgba(255, 255, 200, 0.3) 0%, rgba(255, 255, 200, 0.1) 50%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 998;
+    box-shadow: 0 0 30px rgba(255, 255, 200, 0.2);
+    animation: float 4s ease-in-out infinite;
+}
+
+/* ============ DARK MIST EFFECT ============ */
+.dark-mist {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 150px;
+    background: linear-gradient(0deg, 
+        rgba(0, 0, 0, 0.5) 0%, 
+        rgba(0, 0, 0, 0.2) 50%, 
+        transparent 100%);
+    pointer-events: none;
+    z-index: 998;
+    animation: float 5s ease-in-out infinite;
+}

@@ -1,0 +1,542 @@
+/* ============ DISCUSSION CHAT ============ */
+.discussion-chat {
+    background: var(--card-bg);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 20px 0;
+    min-height: 300px;
+    max-height: 500px;
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.5s ease;
+}
+
+.chat-header {
+    padding: 15px 20px;
+    background: rgba(107, 63, 160, 0.2);
+    border-bottom: 1px solid var(--border-glow);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.chat-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--gold);
+}
+
+.chat-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.chat-messages {
+    flex: 1;
+    max-height: 350px;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.chat-message {
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-left: 4px solid var(--accent-purple);
+    border-radius: 8px;
+    animation: slideInLeft 0.3s ease;
+}
+
+.chat-message.player-message {
+    border-left-color: var(--success-green);
+}
+
+.chat-message.system-message {
+    border-left-color: var(--gold);
+    background: rgba(201, 168, 76, 0.1);
+    text-align: center;
+}
+
+.chat-message .speaker {
+    color: var(--gold);
+    font-weight: bold;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+
+.chat-message .message {
+    color: var(--text-light);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.chat-input-area {
+    display: flex;
+    gap: 10px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border-top: 1px solid var(--border-glow);
+}
+
+#chat-input {
+    flex: 1;
+    padding: 12px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
+    color: var(--text-light);
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.3s ease;
+}
+
+#chat-input:focus {
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 15px rgba(107, 63, 160, 0.3);
+}
+
+#chat-input:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+#chat-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.5;
+}
+
+#send-message {
+    padding: 12px 25px;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+#send-message:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ============ VOTING PANEL ============ */
+.voting-panel {
+    background: var(--card-bg);
+    border: 2px solid var(--gold);
+    border-radius: 20px;
+    padding: 30px;
+    margin: 20px 0;
+    animation: fadeIn 0.5s ease;
+    box-shadow: 0 0 30px rgba(201, 168, 76, 0.2);
+}
+
+.voting-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.voting-header h3 {
+    color: var(--gold);
+    font-size: 24px;
+    margin-bottom: 10px;
+    letter-spacing: 2px;
+}
+
+.voting-instruction {
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+.vote-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.vote-btn {
+    background: rgba(107, 63, 160, 0.15);
+    border: 2px solid var(--border-glow);
+    color: var(--text-light);
+    padding: 18px;
+    font-family: 'Courier New', monospace;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: all 0.3s ease;
+    text-align: center;
+    font-size: 16px;
+    position: relative;
+    overflow: hidden;
+}
+
+.vote-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: radial-gradient(circle at center, rgba(107, 63, 160, 0.2) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.vote-btn:hover {
+    background: rgba(107, 63, 160, 0.4);
+    transform: scale(1.05);
+    border-color: var(--accent-purple);
+}
+
+.vote-btn:hover::before {
+    opacity: 1;
+}
+
+.vote-btn.selected {
+    background: var(--accent-purple);
+    border-color: var(--ghost-glow);
+    box-shadow: 
+        0 0 20px rgba(126, 200, 227, 0.5),
+        inset 0 0 15px rgba(126, 200, 227, 0.1);
+    transform: scale(1.05);
+}
+
+.vote-btn.voted {
+    background: rgba(139, 32, 32, 0.3);
+    border-color: var(--danger-red);
+}
+
+.vote-btn .vote-btn-avatar {
+    font-size: 30px;
+    display: block;
+    margin-bottom: 5px;
+}
+
+.vote-btn .vote-btn-name {
+    font-weight: bold;
+}
+
+.vote-btn .vote-count-badge {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    background: var(--danger-red);
+    color: white;
+    border-radius: 50%;
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* ============ VOTE RESULT ============ */
+.vote-result {
+    text-align: center;
+    margin-top: 25px;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 12px;
+    animation: fadeIn 1s ease;
+    border: 1px solid var(--border-glow);
+}
+
+.vote-result.eliminated {
+    color: var(--danger-red);
+    font-size: 20px;
+    font-weight: bold;
+    border-color: var(--danger-red);
+    animation: flickerFast 0.5s infinite;
+    box-shadow: 0 0 20px rgba(139, 32, 32, 0.3);
+}
+
+.vote-result.safe {
+    color: var(--success-green);
+    font-size: 18px;
+    border-color: var(--success-green);
+}
+
+/* ============ RESULT SCREEN ============ */
+#result-screen {
+    background: linear-gradient(135deg, 
+        rgba(10, 10, 15, 0.95) 0%, 
+        rgba(18, 18, 31, 0.9) 100%);
+}
+
+.result-container {
+    background: var(--card-bg);
+    border: 2px solid var(--gold);
+    border-radius: 25px;
+    padding: 50px;
+    text-align: center;
+    max-width: 700px;
+    width: 100%;
+    animation: fadeIn 0.5s ease;
+    box-shadow: 
+        0 0 60px rgba(201, 168, 76, 0.3),
+        0 20px 40px rgba(0, 0, 0, 0.5);
+}
+
+.result-icon {
+    font-size: 80px;
+    margin-bottom: 20px;
+    animation: float 2s ease-in-out infinite;
+}
+
+.result-container h2 {
+    font-size: 40px;
+    color: var(--gold);
+    margin-bottom: 15px;
+    text-shadow: 0 0 30px rgba(201, 168, 76, 0.5);
+    letter-spacing: 3px;
+}
+
+#result-subtitle {
+    color: var(--text-muted);
+    margin-bottom: 30px;
+    font-size: 16px;
+}
+
+.result-details {
+    text-align: left;
+    margin-bottom: 30px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 15px;
+}
+
+.result-details h3 {
+    color: var(--gold);
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.role-reveal {
+    padding: 15px;
+    margin: 10px 0;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 10px;
+    animation: slideInLeft 0.3s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid var(--border-glow);
+}
+
+.role-reveal .player-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.role-reveal .player-role {
+    color: var(--gold);
+    font-weight: bold;
+}
+
+.role-reveal .player-status {
+    font-size: 20px;
+}
+
+.result-actions {
+    display: flex;
+    gap: 20px;
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+.result-actions .haunted-btn {
+    min-width: 200px;
+}
+
+/* ============ STORY SCREEN ============ */
+.story-container {
+    max-width: 800px;
+    width: 100%;
+    background: var(--card-bg);
+    border: 1px solid var(--border-glow);
+    border-radius: 25px;
+    padding: 40px;
+    animation: fadeIn 0.5s ease;
+    position: relative;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+}
+
+.story-header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.story-title {
+    color: var(--gold);
+    font-size: 24px;
+    letter-spacing: 3px;
+}
+
+.story-content {
+    display: flex;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+.story-character {
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.story-avatar-frame {
+    width: 120px;
+    height: 120px;
+    border: 3px solid var(--border-glow);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 15px;
+    background: rgba(107, 63, 160, 0.2);
+    box-shadow: 0 0 30px rgba(107, 63, 160, 0.3);
+}
+
+.story-avatar {
+    font-size: 70px;
+    animation: ghostFloat 3s ease-in-out infinite;
+}
+
+.story-role-name {
+    color: var(--ghost-glow);
+    font-size: 18px;
+}
+
+.story-textbox {
+    flex: 1;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-glow);
+    border-radius: 15px;
+    padding: 25px;
+    position: relative;
+    min-height: 150px;
+}
+
+.story-textbox::before {
+    content: '';
+    position: absolute;
+    left: -12px;
+    top: 30px;
+    width: 0;
+    height: 0;
+    border-top: 12px solid transparent;
+    border-bottom: 12px solid transparent;
+    border-right: 12px solid var(--border-glow);
+}
+
+.story-scroll {
+    max-height: 300px;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.story-textbox p {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--text-light);
+}
+
+/* ============ ROLE REVEAL OVERLAY ============ */
+.role-reveal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 3000;
+    animation: fadeIn 0.5s ease;
+}
+
+.role-reveal-card {
+    background: var(--card-bg);
+    border: 2px solid var(--gold);
+    border-radius: 25px;
+    padding: 40px;
+    max-width: 500px;
+    width: 90%;
+    text-align: center;
+}
+
+.role-reveal-card .role-icon-large {
+    font-size: 100px;
+    margin-bottom: 20px;
+    animation: ghostFloat 3s ease-in-out infinite;
+}
+
+.role-reveal-card h2 {
+    color: var(--gold);
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.role-reveal-card h1 {
+    color: var(--ghost-glow);
+    font-size: 32px;
+    margin-bottom: 20px;
+    text-shadow: 0 0 20px rgba(126, 200, 227, 0.5);
+}
+
+.role-reveal-card p {
+    color: var(--text-light);
+    margin-bottom: 15px;
+    line-height: 1.6;
+}
+
+.role-reveal-card .ability-text {
+    color: var(--text-muted);
+    font-style: italic;
+    margin-bottom: 25px;
+}
+
+/* ============ RESPONSIVE DISCUSSION ============ */
+@media (max-width: 768px) {
+    .story-content {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    .story-textbox::before {
+        left: 50%;
+        top: -12px;
+        transform: translateX(-50%);
+        border-left: 12px solid transparent;
+        border-right: 12px solid transparent;
+        border-bottom: 12px solid var(--border-glow);
+        border-top: none;
+    }
+    
+    .vote-options {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+    
+    .result-container {
+        padding: 30px 20px;
+    }
+    
+    .result-container h2 {
+        font-size: 28px;
+    }
+    
+    .result-actions {
+        flex-direction: column;
+    }
+    
+    .result-actions .haunted-btn {
+        width: 100%;
+    }
+}
