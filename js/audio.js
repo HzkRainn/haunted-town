@@ -1,649 +1,594 @@
-// ============ ENHANCED AUDIO MANAGEMENT ============
+// ============ ENHANCED DYNAMIC AUDIO SYSTEM ============
 
 class AudioManager {
     constructor() {
-        this.bgMusic = document.getElementById('bg-music');
-        this.sfxHover = document.getElementById('sfx-hover');
-        this.sfxClick = document.getElementById('sfx-click');
-        this.sfxNight = document.getElementById('sfx-night');
-        this.sfxVote = document.getElementById('sfx-vote');
-        
+        this.ctx = null;
         this.volume = 50;
         this.sfxVolume = 70;
         this.isMuted = false;
         this.currentTrack = null;
-        this.audioContext = null;
-        this.activeOscillators = [];
+        this.activeNodes = [];
+        this.intervals = [];
         this.bgMusicInterval = null;
         
-        // Load settings from localStorage
         this.loadSettings();
-        
-        // Initialize audio context
-        this.initAudioContext();
+        this.initContext();
     }
 
-    initAudioContext() {
+    initContext() {
         try {
-            this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         } catch (e) {
             console.log('Web Audio API not supported');
         }
     }
 
-    // ============ ADVANCED BACKGROUND MUSIC SYSTEM ============
-    playTrack(trackName) {
-        if (this.isMuted) return;
-        
-        // Stop current background music
-        this.stopBGMusic();
-        
-        this.currentTrack = trackName;
-        
-        // Play atmospheric background based on context
-        switch(trackName) {
-            case 'profile':
-                this.playMysteriousAmbient();
-                break;
-            case 'menu':
-                this.playDarkAtmospheric();
-                break;
-            case 'night':
-                this.playNightAmbient();
-                break;
-            case 'discussion':
-                this.playTensionTheme();
-                break;
-            case 'voting':
-                this.playSuspenseTheme();
-                break;
-            case 'ghost':
-                this.playGhostTheme();
-                break;
-            case 'spectre':
-                this.playSpectreTheme();
-                break;
-            case 'prophet':
-                this.playProphetTheme();
-                break;
-            case 'guardian_angel':
-                this.playGuardianTheme();
-                break;
-            case 'protector':
-                this.playProtectorTheme();
-                break;
-            case 'village_chief':
-                this.playChiefTheme();
-                break;
-            case 'villager':
-                this.playVillagerTheme();
-                break;
-            case 'victory':
-                this.playVictoryFanfare();
-                break;
-            case 'defeat':
-                this.playDefeatDirge();
-                break;
+    resumeContext() {
+        if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
         }
     }
 
-    stopBGMusic() {
+    // Helper: Create oscillator with gain
+    createOsc(type, freq) {
+        if (!this.ctx) this.initContext();
+        if (!this.ctx) return null;
+        
+        this.resumeContext();
+        
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const filter = this.ctx.createBiquadFilter();
+
+        osc.type = type;
+        osc.frequency.value = freq;
+        filter.type = 'lowpass';
+        filter.frequency.value = 2000;
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        this.activeNodes.push(osc, gain, filter);
+
+        return { osc, gain, filter };
+    }
+
+    // Helper: Clean up
+    cleanup() {
+        this.activeNodes.forEach(node => {
+            try { 
+                if (node.stop) node.stop(); 
+            } catch(e) {}
+        });
+        this.activeNodes = [];
+        
+        this.intervals.forEach(interval => clearInterval(interval));
+        this.intervals = [];
+        
         if (this.bgMusicInterval) {
             clearInterval(this.bgMusicInterval);
             this.bgMusicInterval = null;
         }
-        this.activeOscillators.forEach(osc => {
-            try { osc.stop(); } catch(e) {}
-        });
-        this.activeOscillators = [];
     }
 
-    // ============ ATMOSPHERIC THEMES ============
-    playMysteriousAmbient() {
-        // Gentle, mysterious ambient for profile screen
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        
-        const playLayer = (freq, vol, delay) => {
-            setTimeout(() => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                const filter = ctx.createBiquadFilter();
-                
-                osc.type = 'sine';
-                osc.frequency.value = freq;
-                filter.type = 'lowpass';
-                filter.frequency.value = 300;
-                gain.gain.value = vol * (this.volume / 100) * 0.08;
-                
-                osc.connect(filter);
-                filter.connect(gain);
-                gain.connect(ctx.destination);
-                
-                osc.start();
-                this.activeOscillators.push(osc);
-                
-                // Gentle fade in
-                gain.gain.setValueAtTime(0, ctx.currentTime);
-                gain.gain.linearRampToValueAtTime(vol * (this.volume / 100) * 0.08, ctx.currentTime + 1);
-                
-                // Add subtle LFO for movement
-                const lfo = ctx.createOscillator();
-                const lfoGain = ctx.createGain();
-                lfo.frequency.value = 0.1;
-                lfoGain.gain.value = 2;
-                lfo.connect(lfoGain);
-                lfoGain.connect(osc.frequency);
-                lfo.start();
-                this.activeOscillators.push(lfo);
-            }, delay);
-        };
-        
-        // Layered atmospheric pads
-        playLayer(130.81, 0.6, 0);    // C3
-        playLayer(164.81, 0.4, 500);  // E3
-        playLayer(196.00, 0.3, 1000); // G3
-        playLayer(261.63, 0.2, 1500); // C4
-        
-        // Regenerate after 8 seconds
-        this.bgMusicInterval = setInterval(() => {
-            this.stopBGMusic();
-            if (this.currentTrack === 'profile') {
-                this.playMysteriousAmbient();
-            }
-        }, 8000);
+    stopAll() {
+        this.cleanup();
+        this.currentTrack = null;
     }
 
-    playDarkAtmospheric() {
-        // Dark, foreboding atmosphere for menu
-        const ctx = this.audioContext;
-        if (!ctx) return;
+    // ============ 1. PROFILE SETUP - ENERGETIC HORROR ============
+    playProfileMusic() {
+        this.cleanup();
+        this.currentTrack = 'profile';
+        if (this.isMuted) return;
         
-        const playDrone = (freq, vol, panValue) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            const panner = ctx.createStereoPanner();
-            
-            osc.type = 'sawtooth';
-            osc.frequency.value = freq;
-            osc.detune.value = Math.random() * 10;
-            panner.pan.value = panValue;
-            
-            gain.gain.value = vol * (this.volume / 100) * 0.04;
-            
-            osc.connect(gain);
-            gain.connect(panner);
-            panner.connect(ctx.destination);
-            
-            osc.start();
-            this.activeOscillators.push(osc);
-        };
+        const vol = (this.volume / 100) * 0.15;
         
-        // Drone layers creating dark atmosphere
-        playDrone(55, 0.8, -0.5);     // A1 left
-        playDrone(110, 0.6, 0.3);     // A2 right
-        playDrone(165, 0.4, 0);       // E3 center
-        playDrone(220, 0.3, -0.2);    // A3 slight left
+        // Bass pulse
+        const { osc: bass, gain: bassGain } = this.createOsc('sawtooth', 110);
+        bassGain.gain.setValueAtTime(vol * 0.6, this.ctx.currentTime);
+        bass.start();
         
-        this.bgMusicInterval = setInterval(() => {
-            this.stopBGMusic();
-            if (this.currentTrack === 'menu') {
-                this.playDarkAtmospheric();
-            }
-        }, 6000);
+        // Synth pulse layer
+        const { osc: pulse, gain: pulseGain } = this.createOsc('square', 220);
+        pulseGain.gain.setValueAtTime(vol * 0.3, this.ctx.currentTime);
+        pulse.start();
+        
+        // Hi-hat tick for energy
+        const tickInterval = setInterval(() => {
+            const { osc: tick, gain: tickGain } = this.createOsc('square', 8000);
+            tickGain.gain.setValueAtTime(vol * 0.15, this.ctx.currentTime);
+            tickGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+            tick.start();
+            tick.stop(this.ctx.currentTime + 0.05);
+        }, 250);
+        this.intervals.push(tickInterval);
+        
+        // Pulse effect on bass
+        const pulseInterval = setInterval(() => {
+            bassGain.gain.exponentialRampToValueAtTime(vol * 0.2, this.ctx.currentTime + 0.15);
+            bassGain.gain.exponentialRampToValueAtTime(vol * 0.6, this.ctx.currentTime + 0.3);
+        }, 400);
+        this.intervals.push(pulseInterval);
+        
+        // Frequency wobble
+        const wobbleInterval = setInterval(() => {
+            bass.frequency.setValueAtTime(100 + Math.random() * 30, this.ctx.currentTime);
+        }, 500);
+        this.intervals.push(wobbleInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
-    playNightAmbient() {
-        // Eerie night atmosphere with wind and whispers
-        const ctx = this.audioContext;
-        if (!ctx) return;
+    // ============ 2. MAIN MENU - CHILL HAUNTED ============
+    playMenuMusic() {
+        this.cleanup();
+        this.currentTrack = 'menu';
+        if (this.isMuted) return;
         
-        // Wind effect
-        const windOsc = ctx.createOscillator();
-        const windGain = ctx.createGain();
-        const windFilter = ctx.createBiquadFilter();
+        const vol = (this.volume / 100) * 0.12;
         
-        windOsc.type = 'sawtooth';
-        windOsc.frequency.value = 100;
-        windFilter.type = 'bandpass';
-        windFilter.frequency.value = 200;
-        windFilter.Q.value = 0.5;
+        // Deep ambient pad
+        const { osc: pad, gain: padGain, filter: padFilter } = this.createOsc('sine', 60);
+        padFilter.frequency.value = 300;
+        padGain.gain.setValueAtTime(vol * 0.5, this.ctx.currentTime);
+        pad.start();
         
-        windGain.gain.value = 0;
-        windGain.gain.linearRampToValueAtTime(this.volume / 100 * 0.05, ctx.currentTime + 0.5);
-        
-        windOsc.connect(windFilter);
-        windFilter.connect(windGain);
-        windGain.connect(ctx.destination);
-        
-        windOsc.start();
-        this.activeOscillators.push(windOsc);
-        
-        // Subtle heartbeat
-        const heartOsc = ctx.createOscillator();
-        const heartGain = ctx.createGain();
-        heartOsc.type = 'sine';
-        heartOsc.frequency.value = 40;
-        heartGain.gain.value = 0;
-        
-        heartOsc.connect(heartGain);
-        heartGain.connect(ctx.destination);
-        heartOsc.start();
-        this.activeOscillators.push(heartOsc);
-        
-        // Heartbeat pattern
-        let beatCount = 0;
-        const heartbeatInterval = setInterval(() => {
-            if (this.currentTrack !== 'night') {
-                clearInterval(heartbeatInterval);
-                return;
-            }
-            const now = ctx.currentTime;
-            heartGain.gain.setValueAtTime(0, now);
-            heartGain.gain.linearRampToValueAtTime(this.volume / 100 * 0.04, now + 0.05);
-            heartGain.gain.linearRampToValueAtTime(0, now + 0.15);
-            beatCount++;
+        // Slow LFO for movement
+        const lfoInterval = setInterval(() => {
+            pad.frequency.setValueAtTime(55 + Math.random() * 15, this.ctx.currentTime);
+            padFilter.frequency.setValueAtTime(200 + Math.random() * 200, this.ctx.currentTime);
         }, 2000);
+        this.intervals.push(lfoInterval);
         
-        this.bgMusicInterval = setInterval(() => {}, 1000);
-    }
-
-    playTensionTheme() {
-        // Rising tension for discussion phase
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        
-        const notes = [196, 220, 246.94, 261.63]; // G3, A3, B3, C4
+        // Gentle piano-like tones
+        const notes = [130.81, 164.81, 196.00, 261.63];
         let noteIndex = 0;
-        
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        gain.gain.value = this.volume / 100 * 0.03;
-        
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        this.activeOscillators.push(osc);
-        
-        const noteInterval = setInterval(() => {
-            if (this.currentTrack !== 'discussion') {
-                clearInterval(noteInterval);
-                return;
-            }
-            osc.frequency.setValueAtTime(notes[noteIndex], ctx.currentTime);
+        const pianoInterval = setInterval(() => {
+            const { osc: note, gain: noteGain } = this.createOsc('triangle', notes[noteIndex]);
+            noteGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            noteGain.gain.linearRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.8);
+            noteGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
+            note.start();
+            note.stop(this.ctx.currentTime + 3);
             noteIndex = (noteIndex + 1) % notes.length;
         }, 4000);
+        this.intervals.push(pianoInterval);
         
-        this.bgMusicInterval = noteInterval;
+        this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
-    playSuspenseTheme() {
-        // Suspenseful music for voting
-        const ctx = this.audioContext;
-        if (!ctx) return;
+    // ============ 3. ROLE THEMES ============
+    playRoleTheme(role) {
+        this.cleanup();
+        this.currentTrack = role;
+        if (this.isMuted) return;
         
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const roleThemes = {
+            ghost: () => this.playGhostTheme(),
+            spectre: () => this.playSpectreTheme(),
+            guardian_angel: () => this.playAngelTheme(),
+            protector: () => this.playProtectorTheme(),
+            village_chief: () => this.playChiefTheme(),
+            foreseer: () => this.playForeseerTheme(),
+            villager: () => this.playVillagerTheme()
+        };
         
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.value = 196;
-        osc2.frequency.value = 196.5; // Slight detune for tension
-        gain.gain.value = this.volume / 100 * 0.04;
-        
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(ctx.destination);
-        
-        osc1.start();
-        osc2.start();
-        this.activeOscillators.push(osc1, osc2);
-        
-        // Slow rise in pitch for increasing tension
-        let time = 0;
-        const tensionInterval = setInterval(() => {
-            if (this.currentTrack !== 'voting') {
-                clearInterval(tensionInterval);
-                return;
-            }
-            time += 0.5;
-            osc1.frequency.setValueAtTime(196 + time, ctx.currentTime);
-            osc2.frequency.setValueAtTime(196.5 + time, ctx.currentTime);
-        }, 500);
-        
-        this.bgMusicInterval = tensionInterval;
+        if (roleThemes[role]) {
+            roleThemes[role]();
+        }
     }
 
-    // ============ CHARACTER THEMES ============
     playGhostTheme() {
-        this.playEerieAmbient([220, 277.18, 329.63], 0.04);
+        const vol = (this.volume / 100) * 0.2;
+        
+        // Deep rumble
+        const { osc: rumble, gain: rumbleGain } = this.createOsc('sawtooth', 35);
+        rumbleGain.gain.value = vol * 0.8;
+        rumble.start();
+        
+        // Whisper layer - reversed-like effect
+        const whisperInterval = setInterval(() => {
+            const { osc: whisper, gain: wGain } = this.createOsc('triangle', 200 + Math.random() * 100);
+            wGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            wGain.gain.linearRampToValueAtTime(vol * 0.4, this.ctx.currentTime + 0.3);
+            wGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.5);
+            whisper.start();
+            whisper.stop(this.ctx.currentTime + 1.5);
+        }, 2000);
+        this.intervals.push(whisperInterval);
+        
+        // Echo bell
+        const bellInterval = setInterval(() => {
+            const { osc: bell, gain: bGain } = this.createOsc('sine', 880);
+            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            bGain.gain.linearRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.1);
+            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
+            bell.start();
+            bell.stop(this.ctx.currentTime + 2);
+        }, 5000);
+        this.intervals.push(bellInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playSpectreTheme() {
-        this.playEerieAmbient([110, 138.59, 164.81], 0.05);
+        const vol = (this.volume / 100) * 0.2;
+        
+        // Aggressive bass
+        const { osc: bass, gain: bassGain } = this.createOsc('sawtooth', 150);
+        bassGain.gain.value = vol * 0.6;
+        bass.start();
+        
+        // Glitch distortion
+        const glitchInterval = setInterval(() => {
+            bass.frequency.setValueAtTime(100 + Math.random() * 300, this.ctx.currentTime);
+            bassGain.gain.setValueAtTime(vol * 0.8, this.ctx.currentTime);
+            bassGain.gain.exponentialRampToValueAtTime(vol * 0.2, this.ctx.currentTime + 0.1);
+        }, 200);
+        this.intervals.push(glitchInterval);
+        
+        // High freq screech
+        const screechInterval = setInterval(() => {
+            const { osc: screech, gain: sGain } = this.createOsc('square', 3000 + Math.random() * 2000);
+            sGain.gain.setValueAtTime(vol * 0.2, this.ctx.currentTime);
+            sGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+            screech.start();
+            screech.stop(this.ctx.currentTime + 0.3);
+        }, 1000);
+        this.intervals.push(screechInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 5000);
     }
 
-    playProphetTheme() {
-        this.playMysticalAmbient([392, 493.88, 587.33], 0.03);
-    }
-
-    playGuardianTheme() {
-        this.playEtherealAmbient([523.25, 659.25, 783.99], 0.03);
+    playAngelTheme() {
+        const vol = (this.volume / 100) * 0.12;
+        
+        // Choir-like pad
+        const { osc: choir, gain: choirGain } = this.createOsc('sine', 523.25);
+        choirGain.gain.value = vol * 0.6;
+        choir.start();
+        
+        // Bell tones
+        const bellInterval = setInterval(() => {
+            const { osc: bell, gain: bGain } = this.createOsc('sine', 1047);
+            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            bGain.gain.linearRampToValueAtTime(vol * 0.5, this.ctx.currentTime + 0.2);
+            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
+            bell.start();
+            bell.stop(this.ctx.currentTime + 3);
+        }, 3000);
+        this.intervals.push(bellInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
     playProtectorTheme() {
-        this.playHeroicAmbient([349.23, 440, 523.25], 0.04);
+        const vol = (this.volume / 100) * 0.13;
+        
+        // Steady drum-like pulse
+        const { osc: drum, gain: drumGain } = this.createOsc('triangle', 80);
+        drumGain.gain.value = vol * 0.5;
+        drum.start();
+        
+        // Heroic pad
+        const { osc: pad, gain: padGain } = this.createOsc('square', 196);
+        padGain.gain.value = vol * 0.3;
+        pad.start();
+        
+        // Rhythmic pulse
+        const pulseInterval = setInterval(() => {
+            drumGain.gain.setValueAtTime(vol * 0.7, this.ctx.currentTime);
+            drumGain.gain.exponentialRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.2);
+        }, 1000);
+        this.intervals.push(pulseInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playChiefTheme() {
-        this.playNobleAmbient([261.63, 329.63, 392], 0.04);
+        const vol = (this.volume / 100) * 0.13;
+        
+        // Deep orchestral
+        const { osc: orch, gain: orchGain } = this.createOsc('triangle', 65.41);
+        orchGain.gain.value = vol * 0.7;
+        orch.start();
+        
+        // Authority brass-like
+        const brassInterval = setInterval(() => {
+            const { osc: brass, gain: bGain } = this.createOsc('square', 130.81);
+            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
+            bGain.gain.linearRampToValueAtTime(vol * 0.4, this.ctx.currentTime + 0.5);
+            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
+            brass.start();
+            brass.stop(this.ctx.currentTime + 2);
+        }, 4000);
+        this.intervals.push(brassInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 6000);
+    }
+
+    playForeseerTheme() {
+        const vol = (this.volume / 100) * 0.1;
+        
+        // High frequency sparkle
+        const { osc: sparkle, gain: sGain } = this.createOsc('sine', 1200);
+        sGain.gain.value = vol * 0.3;
+        sparkle.start();
+        
+        // Mystical ambient
+        const { osc: ambient, gain: aGain } = this.createOsc('triangle', 300);
+        aGain.gain.value = vol * 0.4;
+        ambient.start();
+        
+        // Sparkle movement
+        const sparkleInterval = setInterval(() => {
+            sparkle.frequency.setValueAtTime(800 + Math.random() * 800, this.ctx.currentTime);
+            sGain.gain.setValueAtTime(vol * 0.4, this.ctx.currentTime);
+            sGain.gain.exponentialRampToValueAtTime(vol * 0.1, this.ctx.currentTime + 0.5);
+        }, 500);
+        this.intervals.push(sparkleInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playVillagerTheme() {
-        this.playSimpleAmbient([293.66, 349.23, 440], 0.02);
+        const vol = (this.volume / 100) * 0.08;
+        
+        // Soft, neutral pad
+        const { osc: pad, gain: padGain } = this.createOsc('sine', 261.63);
+        padGain.gain.value = vol * 0.5;
+        pad.start();
+        
+        // Gentle movement
+        const moveInterval = setInterval(() => {
+            pad.frequency.setValueAtTime(240 + Math.random() * 40, this.ctx.currentTime);
+        }, 3000);
+        this.intervals.push(moveInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
-    playVictoryFanfare() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
+    // ============ 4. DISCUSSION PHASE ============
+    playDiscussionMusic(hasKill) {
+        this.cleanup();
+        this.currentTrack = hasKill ? 'discussion_kill' : 'discussion_normal';
+        if (this.isMuted) return;
         
-        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5, E5, G5, C6
+        if (hasKill) {
+            this.playDiscussionKill();
+        } else {
+            this.playDiscussionNormal();
+        }
+    }
+
+    playDiscussionNormal() {
+        const vol = (this.volume / 100) * 0.08;
+        
+        // Low ambient
+        const { osc: ambient, gain: aGain } = this.createOsc('sine', 100);
+        aGain.gain.value = vol * 0.5;
+        ambient.start();
+        
+        // Subtle ticking
+        const tickInterval = setInterval(() => {
+            const { osc: tick, gain: tGain } = this.createOsc('square', 440);
+            tGain.gain.setValueAtTime(vol * 0.3, this.ctx.currentTime);
+            tGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.03);
+            tick.start();
+            tick.stop(this.ctx.currentTime + 0.03);
+        }, 1500);
+        this.intervals.push(tickInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 8000);
+    }
+
+    playDiscussionKill() {
+        const vol = (this.volume / 100) * 0.18;
+        
+        // Intense sawtooth
+        const { osc: intense, gain: iGain } = this.createOsc('sawtooth', 250);
+        iGain.gain.value = vol * 0.6;
+        intense.start();
+        
+        // Heartbeat pulse
+        const heartbeatInterval = setInterval(() => {
+            iGain.gain.setValueAtTime(vol * 0.8, this.ctx.currentTime);
+            iGain.gain.exponentialRampToValueAtTime(vol * 0.2, this.ctx.currentTime + 0.15);
+            intense.frequency.setValueAtTime(200 + Math.random() * 200, this.ctx.currentTime);
+        }, 500);
+        this.intervals.push(heartbeatInterval);
+        
+        // Percussion hit
+        const percInterval = setInterval(() => {
+            const { osc: perc, gain: pGain } = this.createOsc('square', 60);
+            pGain.gain.setValueAtTime(vol * 0.7, this.ctx.currentTime);
+            pGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+            perc.start();
+            perc.stop(this.ctx.currentTime + 0.3);
+        }, 2000);
+        this.intervals.push(percInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 5000);
+    }
+
+    // ============ 5. ENDING ============
+    playVictoryMusic() {
+        this.cleanup();
+        this.currentTrack = 'victory';
+        if (this.isMuted) return;
+        
+        const vol = (this.volume / 100) * 0.15;
+        
+        // Relief chord - major
+        const { osc: chord, gain: cGain } = this.createOsc('sine', 523.25);
+        cGain.gain.value = vol * 0.5;
+        chord.start();
+        
+        // Light piano notes
+        const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, i) => {
             setTimeout(() => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sine';
-                osc.frequency.value = freq;
-                gain.gain.setValueAtTime(this.volume / 100 * 0.1, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.5);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 1.5);
-            }, i * 300);
-        });
-    }
-
-    playDefeatDirge() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        
-        const notes = [261.63, 246.94, 220, 196]; // C4, B3, A3, G3 descending
-        notes.forEach((freq, i) => {
-            setTimeout(() => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.value = freq;
-                gain.gain.setValueAtTime(this.volume / 100 * 0.08, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 2);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 2);
+                const { osc: note, gain: nGain } = this.createOsc('triangle', freq);
+                nGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                nGain.gain.linearRampToValueAtTime(vol * 0.6, this.ctx.currentTime + 0.3);
+                nGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
+                note.start();
+                note.stop(this.ctx.currentTime + 2);
             }, i * 500);
         });
-    }
-
-    // Helper functions
-    playEerieAmbient(frequencies, volume) {
-        const ctx = this.audioContext;
-        if (!ctx) return;
         
-        frequencies.forEach((freq, i) => {
-            setTimeout(() => {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.value = freq;
-                gain.gain.value = volume * (this.volume / 100);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                this.activeOscillators.push(osc);
-            }, i * 500);
-        });
+        this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
-    playMysticalAmbient(frequencies, volume) {
-        const ctx = this.audioContext;
-        if (!ctx) return;
+    playDefeatMusic() {
+        this.cleanup();
+        this.currentTrack = 'defeat';
+        if (this.isMuted) return;
         
-        frequencies.forEach((freq) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-            gain.gain.value = volume * (this.volume / 100) * 0.5;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            this.activeOscillators.push(osc);
-        });
-    }
-
-    playEtherealAmbient(frequencies, volume) {
-        this.playMysticalAmbient(frequencies, volume * 0.7);
-    }
-
-    playHeroicAmbient(frequencies, volume) {
-        const ctx = this.audioContext;
-        if (!ctx) return;
+        const vol = (this.volume / 100) * 0.18;
         
-        frequencies.forEach((freq) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.value = freq;
-            gain.gain.value = volume * (this.volume / 100);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            this.activeOscillators.push(osc);
-        });
-    }
-
-    playNobleAmbient(frequencies, volume) {
-        this.playHeroicAmbient(frequencies, volume * 0.8);
-    }
-
-    playSimpleAmbient(frequencies, volume) {
-        this.playMysticalAmbient(frequencies, volume * 0.3);
+        // Dark drone
+        const { osc: drone, gain: dGain } = this.createOsc('sawtooth', 45);
+        dGain.gain.value = vol * 0.8;
+        drone.start();
+        
+        // Minor chord sustain
+        const { osc: minor, gain: mGain } = this.createOsc('triangle', 110);
+        mGain.gain.value = vol * 0.4;
+        minor.start();
+        
+        // Low rumble
+        const rumbleInterval = setInterval(() => {
+            drone.frequency.setValueAtTime(40 + Math.random() * 15, this.ctx.currentTime);
+            dGain.gain.setValueAtTime(vol * 0.9, this.ctx.currentTime);
+            dGain.gain.exponentialRampToValueAtTime(vol * 0.5, this.ctx.currentTime + 0.5);
+        }, 1000);
+        this.intervals.push(rumbleInterval);
+        
+        this.bgMusicInterval = setInterval(() => {}, 5000);
     }
 
     // ============ SKILL SOUND EFFECTS ============
     playSkillSound(skillType) {
         if (this.isMuted) return;
-        const ctx = this.audioContext;
-        if (!ctx) return;
+        this.resumeContext();
+        const vol = (this.sfxVolume / 100) * 0.4;
         
-        const playTone = (freq, type, vol, start, duration) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+        const playTone = (freq, type, duration, startVol = vol, delay = 0) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
             osc.type = type;
             osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0, ctx.currentTime + start);
-            gain.gain.linearRampToValueAtTime(vol * (this.sfxVolume / 100) * 0.3, ctx.currentTime + start + 0.05);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + duration);
+            gain.gain.setValueAtTime(0, this.ctx.currentTime + delay);
+            gain.gain.linearRampToValueAtTime(startVol, this.ctx.currentTime + delay + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
             osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + start);
-            osc.stop(ctx.currentTime + start + duration);
+            gain.connect(this.ctx.destination);
+            osc.start(this.ctx.currentTime + delay);
+            osc.stop(this.ctx.currentTime + delay + duration);
         };
         
         switch(skillType) {
             case 'ghost_haunt':
-                // Deep, scary sound
-                playTone(80, 'sawtooth', 0.8, 0, 1.5);
-                playTone(120, 'square', 0.5, 0.3, 1.2);
-                playTone(60, 'sine', 0.6, 0.5, 1);
+                playTone(40, 'sawtooth', 1.5, vol * 1.2);
+                playTone(80, 'square', 1.2, vol * 0.8, 0.3);
+                playTone(120, 'triangle', 0.8, vol * 0.5, 0.5);
                 break;
-                
             case 'spectre_infect':
-                // Creepy, insidious sound
-                playTone(150, 'sawtooth', 0.4, 0, 2);
-                playTone(151, 'sawtooth', 0.4, 0, 2);
-                playTone(100, 'triangle', 0.3, 0.5, 1.5);
+                playTone(180, 'sawtooth', 2, vol * 0.9);
+                playTone(181, 'sawtooth', 2, vol * 0.9);
+                playTone(90, 'square', 1.5, vol * 0.6, 0.5);
                 break;
-                
-            case 'prophet_vision':
-                // Mystical revelation
-                playTone(600, 'sine', 0.6, 0, 0.5);
-                playTone(800, 'sine', 0.5, 0.2, 0.8);
-                playTone(1200, 'sine', 0.3, 0.4, 1);
+            case 'foreseer_vision':
+                playTone(600, 'sine', 0.5, vol * 0.7);
+                playTone(900, 'sine', 0.8, vol * 0.6, 0.2);
+                playTone(1200, 'sine', 1, vol * 0.4, 0.4);
                 break;
-                
+            case 'foreseer_instant':
+                playTone(800, 'sine', 0.3, vol * 0.9);
+                playTone(1000, 'sine', 0.3, vol * 0.8, 0.1);
+                playTone(1200, 'sine', 0.4, vol * 0.6, 0.2);
+                break;
             case 'guardian_shield':
-                // Protective, bright sound
-                playTone(500, 'sine', 0.5, 0, 0.3);
-                playTone(700, 'sine', 0.4, 0.1, 0.4);
-                playTone(1000, 'sine', 0.3, 0.2, 0.5);
+                playTone(500, 'sine', 0.3, vol * 0.8);
+                playTone(750, 'sine', 0.5, vol * 0.6, 0.1);
+                playTone(1000, 'sine', 0.6, vol * 0.4, 0.2);
                 break;
-                
             case 'guardian_extralife':
-                // Divine intervention
-                playTone(400, 'sine', 0.4, 0, 0.5);
-                playTone(600, 'sine', 0.5, 0.3, 0.7);
-                playTone(800, 'sine', 0.6, 0.6, 0.8);
+                playTone(400, 'sine', 0.5, vol * 0.7);
+                playTone(600, 'sine', 0.7, vol * 0.8, 0.3);
+                playTone(800, 'sine', 0.8, vol * 0.9, 0.6);
                 break;
-                
             case 'protector_defend':
-                // Strong, reliable sound
-                playTone(300, 'triangle', 0.6, 0, 0.4);
-                playTone(450, 'square', 0.4, 0.2, 0.5);
+                playTone(300, 'triangle', 0.4, vol * 0.9);
+                playTone(450, 'square', 0.5, vol * 0.6, 0.2);
                 break;
-                
             case 'chief_promote':
-                // Ceremonial, important sound
-                playTone(440, 'sine', 0.5, 0, 0.3);
-                playTone(554, 'sine', 0.4, 0.2, 0.4);
-                playTone(659, 'sine', 0.3, 0.4, 0.5);
+                playTone(440, 'sine', 0.3, vol * 0.8);
+                playTone(554, 'sine', 0.4, vol * 0.7, 0.2);
+                playTone(659, 'sine', 0.5, vol * 0.6, 0.4);
                 break;
         }
     }
 
-    // ============ GENERAL SFX ============
+    // ============ SFX ============
     playSoundEffect(effectName) {
         if (this.isMuted) return;
+        this.resumeContext();
+        const vol = (this.sfxVolume / 100) * 0.3;
+        
+        const quickTone = (freq, type, dur) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + dur);
+        };
         
         switch(effectName) {
-            case 'click':
-                this.playClickSound();
-                break;
-            case 'hover':
-                this.playHoverSound();
-                break;
-            case 'night_transition':
-                this.playNightTransition();
-                break;
-            case 'day_break':
-                this.playDayBreak();
-                break;
-            case 'vote_cast':
-                this.playVoteCast();
-                break;
-            case 'eliminate':
-                this.playEliminateSound();
-                break;
+            case 'click': quickTone(800, 'sine', 0.08); break;
+            case 'hover': quickTone(600, 'sine', 0.04); break;
+            case 'night_transition': quickTone(200, 'sawtooth', 1.5); quickTone(100, 'triangle', 1, 0.5); break;
+            case 'day_break': quickTone(300, 'sine', 1); quickTone(500, 'sine', 0.8, 0.5); break;
+            case 'vote_cast': quickTone(440, 'triangle', 0.15); break;
+            case 'eliminate': quickTone(300, 'sawtooth', 0.8); quickTone(100, 'square', 0.6, 0.4); break;
         }
     }
 
-    playClickSound() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = 800;
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.1);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.1);
+    // ============ TRACK PLAYER ============
+    playTrack(trackName) {
+        if (this.isMuted) return;
+        
+        switch(trackName) {
+            case 'profile': this.playProfileMusic(); break;
+            case 'menu': this.playMenuMusic(); break;
+            case 'night': this.playRoleTheme(gameState.player.role); break;
+            case 'discussion':
+                const hasKill = gameState.eliminatedTonight && gameState.eliminatedTonight.length > 0;
+                this.playDiscussionMusic(hasKill);
+                break;
+            case 'voting': this.playDiscussionMusic(true); break;
+            case 'victory': this.playVictoryMusic(); break;
+            case 'defeat': this.playDefeatMusic(); break;
+            default:
+                if (ROLES[trackName]) {
+                    this.playRoleTheme(trackName);
+                }
+        }
     }
 
-    playHoverSound() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = 600;
-        gain.gain.setValueAtTime(0.03, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.05);
+    stopMusic() {
+        this.cleanup();
+        this.currentTrack = null;
     }
 
-    playNightTransition() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(300, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(80, ctx.currentTime + 2);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 2);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 2);
-    }
-
-    playDayBreak() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(200, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(500, ctx.currentTime + 1.5);
-        gain.gain.setValueAtTime(0.06, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 1.5);
-    }
-
-    playVoteCast() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.value = 440;
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.2);
-    }
-
-    playEliminateSound() {
-        const ctx = this.audioContext;
-        if (!ctx) return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(400, ctx.currentTime);
-        osc.frequency.linearRampToValueAtTime(100, ctx.currentTime + 1);
-        gain.gain.setValueAtTime(0.1, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 1);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 1);
-    }
-
-    // ============ UTILITY ============
     setVolume(volume) {
         this.volume = Math.max(0, Math.min(100, volume));
         this.saveSettings();
@@ -653,19 +598,14 @@ class AudioManager {
         return this.volume;
     }
 
-    stopMusic() {
-        this.stopBGMusic();
-        this.currentTrack = null;
-    }
-
     saveSettings() {
         localStorage.setItem('hauntedTown_volume', this.volume);
     }
 
     loadSettings() {
-        const savedVolume = localStorage.getItem('hauntedTown_volume');
-        if (savedVolume !== null) {
-            this.volume = parseInt(savedVolume);
+        const saved = localStorage.getItem('hauntedTown_volume');
+        if (saved !== null) {
+            this.volume = parseInt(saved);
         }
     }
 }

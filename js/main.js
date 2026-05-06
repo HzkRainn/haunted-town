@@ -1,16 +1,16 @@
-// ============ MAIN GAME CONTROLLER - MULTIPLAYER SUPPORT ============
+// ============ MAIN GAME CONTROLLER - AVATAR INDEX FOR AI ============
 
 class Game {
     constructor() {
         this.isMultiplayer = false;
         this.multiplayerSessionId = null;
-        this.otherPlayers = new Map(); // Track other human players
+        this.otherPlayers = new Map();
         this.init();
     }
 
     init() {
         console.log('👻 Haunted Town initialized');
-        console.log('Mode:', this.isMultiplayer ? 'Multiplayer' : 'VS AI');
+        console.log('Language:', langManager.currentLanguage);
         
         // Initialize phases
         window.nightPhase = new NightPhase(gameState, uiManager);
@@ -23,12 +23,15 @@ class Game {
         this.setupOptionsListeners();
         this.setupPlayerSelectListeners();
         this.setupGameListeners();
+        this.setupLanguageListeners();
         
-        // Add hover sound effects to buttons
         this.setupSoundEffects();
         
-        // Load saved profile if exists
+        // Load saved data
         this.loadProfile();
+        
+        // Apply language
+        this.applyLanguage();
         
         // Start background music
         audioManager.playTrack('profile');
@@ -36,12 +39,115 @@ class Game {
         // Show profile screen
         uiManager.showScreen('profile');
         
-        console.log('Game ready! Enter your name and start playing.');
+        console.log('Game ready!');
+    }
+
+    // ============ LANGUAGE SYSTEM ============
+    applyLanguage() {
+        const translations = {
+            'profile-title': 'profile_title',
+            'profile-subtitle': 'profile_subtitle',
+            'profile-choose-avatar': 'profile_choose_avatar',
+            'profile-your-name': 'profile_your_name',
+            'profile-enter-town': 'profile_enter_town',
+            'profile-version': 'profile_version',
+            'menu-title': 'menu_title',
+            'menu-subtitle': 'menu_subtitle',
+            'menu-vs-ai': 'menu_vs_ai',
+            'menu-vs-ai-desc': 'menu_vs_ai_desc',
+            'menu-vs-ai-detail1': 'menu_vs_ai_detail1',
+            'menu-vs-ai-detail2': 'menu_vs_ai_detail2',
+            'menu-campaign': 'menu_campaign',
+            'menu-campaign-desc': 'menu_campaign_desc',
+            'menu-campaign-detail1': 'menu_campaign_detail1',
+            'menu-campaign-detail2': 'menu_campaign_detail2',
+            'menu-quick-play': 'menu_quick_play',
+            'menu-quick-play-desc': 'menu_quick_play_desc',
+            'menu-quick-play-detail1': 'menu_quick_play_detail1',
+            'menu-quick-play-detail2': 'menu_quick_play_detail2',
+            'menu-options': 'menu_options',
+            'menu-options-desc': 'menu_options_desc',
+            'menu-options-detail1': 'menu_options_detail1',
+            'menu-options-detail2': 'menu_options_detail2',
+            'menu-hint': 'menu_hint',
+            'menu-back-to-profile': 'menu_back_to_profile',
+            'options-title': 'options_title',
+            'options-back': 'options_back',
+            'options-volume': 'options_volume',
+            'options-language': 'options_language',
+            'options-game-settings': 'options_game_settings',
+            'options-coming-soon': 'options_coming_soon',
+            'options-saved': 'options_saved',
+            'player-select-title': 'player_select_title',
+            'player-select-desc': 'player_select_desc',
+            'player-select-5': 'player_select_5',
+            'player-select-5-desc': 'player_select_5_desc',
+            'player-select-10': 'player_select_10',
+            'player-select-10-desc': 'player_select_10_desc',
+            'player-select-back': 'player_select_back',
+            'story-title': 'story_title',
+            'story-continue': 'story_continue',
+            'story-skip': 'story_skip',
+            'lobby-round': 'lobby_round',
+            'lobby-time': 'lobby_time',
+            'lobby-your-role': 'lobby_your_role',
+            'lobby-chat-title': 'lobby_chat_title',
+            'lobby-chat-hint': 'lobby_chat_hint',
+            'lobby-vote-title': 'lobby_vote_title',
+            'lobby-vote-instruction': 'lobby_vote_instruction',
+            'lobby-skip-vote': 'lobby_skip_vote',
+            'lobby-skip-vote-btn': 'lobby_skip_vote_btn',
+            'result-play-again': 'result_play_again',
+            'result-main-menu': 'result_main_menu'
+        };
+        
+        for (const [elementId, translationKey] of Object.entries(translations)) {
+            const element = document.getElementById(elementId);
+            if (element) {
+                element.textContent = langManager.get(translationKey);
+            }
+        }
+        
+        // Update placeholders
+        const playerNameInput = document.getElementById('player-name');
+        if (playerNameInput) {
+            playerNameInput.placeholder = langManager.get('profile_enter_name');
+        }
+        
+        const chatInput = document.getElementById('chat-input');
+        if (chatInput) {
+            chatInput.placeholder = langManager.get('lobby_chat_placeholder');
+        }
+        
+        const sendBtn = document.getElementById('send-message');
+        if (sendBtn) {
+            sendBtn.textContent = langManager.get('lobby_send');
+        }
+        
+        // Update language buttons
+        document.querySelectorAll('.language-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        const activeLangBtn = document.getElementById(`lang-${langManager.currentLanguage}-btn`);
+        if (activeLangBtn) {
+            activeLangBtn.classList.add('active');
+        }
+    }
+
+    setupLanguageListeners() {
+        document.querySelectorAll('.language-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const lang = btn.getAttribute('data-lang');
+                langManager.setLanguage(lang);
+                this.applyLanguage();
+                audioManager.playSoundEffect('click');
+                console.log('Language changed to:', lang);
+            });
+        });
     }
 
     // ============ EVENT LISTENERS SETUP ============
     setupProfileListeners() {
-        // Avatar selection
         document.querySelectorAll('.avatar-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const avatar = btn.getAttribute('data-avatar');
@@ -52,13 +158,15 @@ class Game {
             });
         });
         
-        // Start button
         const startBtn = document.getElementById('start-profile-btn');
         if (startBtn) {
             startBtn.addEventListener('click', () => {
                 const name = uiManager.getPlayerName();
                 if (name.length < 1) {
-                    alert('👋 Please enter your name first!');
+                    const alertMsg = langManager.currentLanguage === 'id' ? 
+                        '👋 Silakan masukkan namamu terlebih dahulu!' : 
+                        '👋 Please enter your name first!';
+                    alert(alertMsg);
                     return;
                 }
                 
@@ -69,16 +177,15 @@ class Game {
             });
         }
         
-        // Back button from menu to profile
         const backBtn = document.getElementById('back-to-profile');
         if (backBtn) {
             backBtn.addEventListener('click', () => {
                 uiManager.showScreen('profile');
                 audioManager.playTrack('profile');
+                this.applyLanguage();
             });
         }
         
-        // Enter key to start
         const nameInput = document.getElementById('player-name');
         if (nameInput) {
             nameInput.addEventListener('keypress', (e) => {
@@ -98,13 +205,11 @@ class Game {
                 audioManager.playSoundEffect('click');
             });
             
-            // Add hover sound
             card.addEventListener('mouseenter', () => {
                 audioManager.playSoundEffect('hover');
             });
         });
         
-        // Back from options
         const backFromOptions = document.getElementById('back-to-menu');
         if (backFromOptions) {
             backFromOptions.addEventListener('click', () => {
@@ -137,7 +242,6 @@ class Game {
                 gameState.playerCount = count;
                 audioManager.playSoundEffect('click');
                 
-                // Cek mode - multiplayer atau AI
                 if (gameState.mode === 'vs-ai') {
                     this.startGame();
                 } else if (gameState.mode === 'campaign') {
@@ -157,7 +261,6 @@ class Game {
     }
 
     setupGameListeners() {
-        // Play again button
         const playAgainBtn = document.getElementById('play-again');
         if (playAgainBtn) {
             playAgainBtn.addEventListener('click', () => {
@@ -166,7 +269,6 @@ class Game {
             });
         }
         
-        // Back to menu button
         const backToMenuBtn = document.getElementById('back-to-menu-btn');
         if (backToMenuBtn) {
             backToMenuBtn.addEventListener('click', () => {
@@ -175,7 +277,6 @@ class Game {
             });
         }
         
-        // Continue story button
         const continueStoryBtn = document.getElementById('continue-story');
         if (continueStoryBtn) {
             continueStoryBtn.addEventListener('click', () => {
@@ -184,7 +285,6 @@ class Game {
             });
         }
         
-        // Skip story button
         const skipStoryBtn = document.getElementById('skip-story');
         if (skipStoryBtn) {
             skipStoryBtn.addEventListener('click', () => {
@@ -195,7 +295,6 @@ class Game {
     }
 
     setupSoundEffects() {
-        // Add hover sound to all buttons and interactive elements
         document.addEventListener('mouseover', (e) => {
             if (e.target.matches('button:not(:disabled), .menu-card, .player-slot.selectable, .vote-btn')) {
                 audioManager.playSoundEffect('hover');
@@ -212,48 +311,46 @@ class Game {
                 this.isMultiplayer = false;
                 uiManager.showScreen('playerSelect');
                 audioManager.playTrack('menu');
+                this.applyLanguage();
                 break;
                 
             case 'campaign':
                 gameState.mode = 'campaign';
                 gameState.discussionTime = 85;
-                this.isMultiplayer = true; // Campaign = multiplayer
+                this.isMultiplayer = true;
                 audioManager.playTrack('menu');
-                // Ke player select dulu, nanti story muncul setelah role assignment
                 uiManager.showScreen('playerSelect');
+                this.applyLanguage();
                 break;
                 
             case 'quick-play':
                 gameState.mode = 'quick-play';
                 gameState.discussionTime = 35;
                 gameState.playerCount = 5;
-                this.isMultiplayer = true; // Quick play = multiplayer
+                this.isMultiplayer = true;
                 this.startGame();
                 break;
                 
             case 'options':
                 uiManager.showScreen('options');
                 audioManager.playTrack('menu');
+                this.applyLanguage();
+                const volumeValue = document.getElementById('volume-value');
+                const volumeSlider = document.getElementById('volume-slider');
+                if (volumeValue && volumeSlider) {
+                    volumeSlider.value = audioManager.getVolume();
+                    volumeValue.textContent = `${audioManager.getVolume()}%`;
+                }
                 break;
-                
-            default:
-                console.log('Unknown menu type:', menuType);
         }
     }
 
-    // ============ CAMPAIGN STORY SYSTEM (FIXED) ============
+    // ============ CAMPAIGN STORY SYSTEM ============
     startCampaignGame() {
         console.log('Starting campaign game...');
-        
         gameState.reset();
-        
-        // Create players first
         this.createPlayers();
-        
-        // Assign roles
         this.assignRoles();
-        
-        // Now show story based on assigned role
         this.showCampaignStoryForRole(gameState.player.role);
     }
 
@@ -262,21 +359,25 @@ class Game {
         
         const roleData = ROLES[role];
         uiManager.showScreen('story');
+        this.applyLanguage();
         
         const storyAvatar = document.getElementById('story-avatar');
         const storyRoleName = document.getElementById('story-role-name');
         const storyText = document.getElementById('story-text');
         
         if (storyAvatar && storyRoleName && storyText) {
-            storyAvatar.textContent = roleData.icon;
-            storyRoleName.textContent = roleData.name;
-            storyText.textContent = roleData.story;
+            if (roleData.iconUrl) {
+                storyAvatar.innerHTML = `<img src="${roleData.iconUrl}" alt="${roleData.name}" class="story-avatar-img" onerror="this.parentElement.innerHTML='${roleData.icon}'">`;
+            } else {
+                storyAvatar.textContent = roleData.icon;
+            }
             
-            // Play role-specific music
+            storyRoleName.textContent = langManager.getRoleName(role);
+            storyText.textContent = langManager.getStory(role);
+            
             audioManager.playTrack(role);
         }
         
-        // Store that we're in campaign mode waiting to start
         this.pendingCampaignStart = true;
     }
 
@@ -289,26 +390,20 @@ class Game {
 
     startGameAfterStory() {
         console.log('Starting campaign game after story...');
-        
-        // Show lobby screen
         uiManager.showScreen('lobby');
         audioManager.playTrack('night');
+        this.applyLanguage();
         
-        // Make lobby container full width
         const lobbyScreen = document.getElementById('lobby-screen');
         if (lobbyScreen) {
             lobbyScreen.style.padding = '10px';
         }
         
-        // Show role to player
         this.showRoleReveal();
-        
-        // Update lobby UI
         uiManager.updateLobbyPlayers(gameState.players);
         uiManager.updateRound(gameState.round);
         uiManager.updatePlayerRoleInfo();
         
-        // Start first night phase after role reveal
         setTimeout(() => {
             if (window.nightPhase) {
                 window.nightPhase.startNight();
@@ -323,6 +418,7 @@ class Game {
         this.pendingCampaignStart = false;
         uiManager.showScreen('menu');
         audioManager.playTrack('menu');
+        this.applyLanguage();
         console.log('Returned to main menu');
     }
 
@@ -331,32 +427,23 @@ class Game {
         console.log(`Mode: ${this.isMultiplayer ? 'Multiplayer (no AI)' : 'VS AI'}`);
         
         gameState.reset();
-        
-        // Show lobby screen
         uiManager.showScreen('lobby');
         audioManager.playTrack('night');
+        this.applyLanguage();
         
-        // Make lobby container full width
         const lobbyScreen = document.getElementById('lobby-screen');
         if (lobbyScreen) {
             lobbyScreen.style.padding = '10px';
         }
         
-        // Create players based on mode
         this.createPlayers();
-        
-        // Assign roles
         this.assignRoles();
-        
-        // Show role to player
         this.showRoleReveal();
         
-        // Update lobby UI
         uiManager.updateLobbyPlayers(gameState.players);
         uiManager.updateRound(gameState.round);
         uiManager.updatePlayerRoleInfo();
         
-        // Start first night phase after role reveal
         setTimeout(() => {
             if (window.nightPhase) {
                 window.nightPhase.startNight();
@@ -385,14 +472,13 @@ class Game {
             transformationPending: false,
             promotedBy: null,
             isHuman: true,
-            isHost: true
+            isHost: true,
+            isAI: false
         });
         
         if (this.isMultiplayer) {
-            // Multiplayer mode - create placeholder slots for other humans
             this.createMultiplayerSlots();
         } else {
-            // VS AI mode - create AI players
             this.createAIPlayers();
         }
         
@@ -400,7 +486,6 @@ class Game {
     }
 
     createMultiplayerSlots() {
-        // Create slots for other human players
         const playerNames = ['Player 2', 'Player 3', 'Player 4', 'Player 5', 
                             'Player 6', 'Player 7', 'Player 8', 'Player 9', 'Player 10'];
         const defaultAvatars = ['🧑', '👩', '🧔', '👱', '👴', '👵', '🧑', '👩', '🧔'];
@@ -424,7 +509,8 @@ class Game {
                 promotedBy: null,
                 isHuman: true,
                 isHost: false,
-                isConnected: false // Will be true when they join
+                isConnected: false,
+                isAI: false
             });
         }
         
@@ -433,7 +519,6 @@ class Game {
     }
 
     createAIPlayers() {
-        // Create AI players for VS AI mode
         const aiNames = [
             'Sarah', 'Michael', 'Emily', 'David', 'Jessica',
             'James', 'Amanda', 'Robert', 'Lisa', 'William'
@@ -442,10 +527,12 @@ class Game {
         const aiAvatars = ['🧑', '👩', '🧔', '👱', '👴', '👵', '🧑', '👩', '🧔', '👱'];
         
         for (let i = 1; i < gameState.playerCount; i++) {
+            const aiIndex = i - 1;
             gameState.players.push({
                 id: `player_${i}`,
-                name: aiNames[(i - 1) % aiNames.length],
-                avatar: aiAvatars[(i - 1) % aiAvatars.length],
+                name: aiNames[aiIndex % aiNames.length],
+                avatar: aiAvatars[aiIndex % aiAvatars.length],
+                avatarIndex: aiIndex, // Untuk mengambil avatar URL dari uiManager
                 role: null,
                 isAlive: true,
                 hasVoted: false,
@@ -467,19 +554,22 @@ class Game {
     }
 
     showMultiplayerWaitingMessage() {
-        // Show message that other players need to join
         const actionButtons = document.getElementById('action-buttons');
         if (actionButtons) {
+            const modeText = langManager.get('multiplayer_mode');
+            const waitingText = langManager.get('multiplayer_waiting');
+            const sessionText = langManager.get('multiplayer_session');
+            
             actionButtons.innerHTML = `
                 <div style="text-align: center; padding: 20px; width: 100%;">
                     <p style="color: var(--gold); font-size: 18px; margin-bottom: 10px;">
-                        🌐 Multiplayer Mode
+                        🌐 ${modeText}
                     </p>
                     <p style="color: var(--text-muted); font-size: 14px;">
-                        Waiting for other players to join...
+                        ${waitingText}
                     </p>
                     <p style="color: var(--text-muted); font-size: 12px; margin-top: 10px;">
-                        Session ID: <span style="color: var(--ghost-glow);">${this.generateSessionId()}</span>
+                        ${sessionText} <span style="color: var(--ghost-glow);">${this.generateSessionId()}</span>
                     </p>
                 </div>
             `;
@@ -493,7 +583,6 @@ class Game {
         return this.multiplayerSessionId;
     }
 
-    // Method untuk menambahkan player yang join (untuk multiplayer)
     addJoinedPlayer(playerSlot, playerName, playerAvatar) {
         const player = gameState.players.find(p => p.id === playerSlot);
         if (player && player.isHuman && !player.isHost) {
@@ -505,14 +594,12 @@ class Game {
         }
     }
 
-    // Method untuk menghandle action dari player lain (multiplayer)
     handleRemotePlayerAction(playerId, action) {
         if (window.nightPhase) {
             window.nightPhase.submitNightAction(playerId, action);
         }
     }
 
-    // Method untuk menghandle vote dari player lain (multiplayer)
     handleRemotePlayerVote(playerId, targetId) {
         if (window.votingPhase) {
             window.votingPhase.castVote(playerId, targetId);
@@ -525,7 +612,6 @@ class Game {
         for (let i = 0; i < gameState.players.length; i++) {
             gameState.players[i].role = roles[i];
             
-            // Update human player's role
             if (gameState.players[i].id === gameState.player.id) {
                 gameState.player.role = roles[i];
             }
@@ -539,6 +625,7 @@ class Game {
         if (!role) return;
         
         const roleData = ROLES[role];
+        const isId = langManager.currentLanguage === 'id';
         
         const overlay = document.createElement('div');
         overlay.className = 'role-reveal-overlay';
@@ -556,6 +643,14 @@ class Game {
             animation: fadeIn 0.5s ease;
         `;
         
+        const iconHtml = roleData.iconUrl 
+            ? `<img src="${roleData.iconUrl}" alt="${roleData.name}" class="role-icon-img-large" onerror="this.style.display='none';" style="width:120px;height:120px;object-fit:contain;margin:0 auto 20px;animation: ghostFloat 3s ease-in-out infinite;filter: drop-shadow(0 0 15px rgba(126, 200, 227, 0.5));">`
+            : '';
+        
+        const teamText = roleData.team === 'evil' ? 
+            (isId ? '👻 Jahat (Hantu)' : '👻 Evil (Ghosts)') : 
+            (isId ? '🏘️ Baik (Kota)' : '🏘️ Good (Town)');
+        
         overlay.innerHTML = `
             <div style="
                 background: rgba(15, 15, 30, 0.95);
@@ -567,30 +662,32 @@ class Game {
                 text-align: center;
                 box-shadow: 0 0 30px rgba(201, 168, 76, 0.3);
             ">
-                <div style="font-size: 80px; margin-bottom: 20px;">${roleData.icon}</div>
-                <h2 style="color: var(--gold); font-size: 22px; margin-bottom: 8px;">Your Role:</h2>
+                ${iconHtml}
+                <div class="role-icon-fallback" style="font-size:80px;margin-bottom:20px;${roleData.iconUrl ? 'display:none;' : ''}">${roleData.icon}</div>
+                <h2 style="color: var(--gold); font-size: 22px; margin-bottom: 8px;">
+                    ${isId ? 'Peranmu:' : 'Your Role:'}
+                </h2>
                 <h1 style="color: var(--ghost-glow); font-size: 32px; margin-bottom: 15px; text-shadow: 0 0 20px rgba(126, 200, 227, 0.5);">
-                    ${roleData.name}
+                    ${langManager.getRoleName(role)}
                 </h1>
                 <p style="color: var(--text-light); margin-bottom: 15px; line-height: 1.5;">
-                    ${roleData.description}
+                    ${langManager.getRoleDescription(role)}
                 </p>
                 <p style="color: var(--text-muted); margin-bottom: 20px; font-style: italic; font-size: 14px;">
-                    ${roleData.abilityDetail}
+                    ${langManager.getRoleAbilityDetail(role)}
                 </p>
                 <p style="color: var(--text-muted); font-size: 12px; margin-bottom: 20px;">
-                    Team: ${roleData.team === 'evil' ? '👻 Evil (Ghosts)' : '🏘️ Good (Town)'}
+                    Team: ${teamText}
                 </p>
                 <button class="haunted-btn" style="margin-top: 10px;" 
-                        onclick="this.closest('[style*=\\'fixed\\']').remove();">
-                    UNDERSTOOD
+                        onclick="this.closest('.role-reveal-overlay').remove();">
+                    ${isId ? 'MENGERTI' : 'UNDERSTOOD'}
                 </button>
             </div>
         `;
         
         document.body.appendChild(overlay);
         
-        // Auto dismiss after 6 seconds
         setTimeout(() => {
             if (overlay.parentNode) {
                 overlay.style.animation = 'fadeOut 0.3s ease forwards';
@@ -598,7 +695,6 @@ class Game {
             }
         }, 6000);
         
-        // Play role-specific sound
         if (role === 'ghost' || role === 'spectre') {
             audioManager.playSoundEffect('night_transition');
         } else {
@@ -630,7 +726,6 @@ class Game {
                 gameState.player.name = profile.name || '';
                 gameState.player.avatar = profile.avatar || '👤';
                 
-                // Update UI
                 const nameInput = document.getElementById('player-name');
                 if (nameInput) {
                     nameInput.value = profile.name || '';

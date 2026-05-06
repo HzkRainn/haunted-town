@@ -16,6 +16,7 @@
     text-align: center;
     margin-bottom: 40px;
     position: relative;
+    padding-top: 50px;
 }
 
 .menu-title {
@@ -27,6 +28,10 @@
     animation: flicker 4s infinite, glowText 5s infinite;
     letter-spacing: 5px;
     margin-bottom: 10px;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .menu-subtitle {
@@ -34,6 +39,7 @@
     color: var(--text-muted);
     letter-spacing: 4px;
     text-transform: uppercase;
+    min-height: 24px;
 }
 
 .menu-grid {
@@ -58,6 +64,11 @@
     color: var(--text-light);
     font-family: 'Courier New', monospace;
     backdrop-filter: blur(5px);
+    min-width: var(--card-min-width);
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
 }
 
 .menu-card::before {
@@ -107,22 +118,15 @@
     animation: float 3s ease-in-out infinite;
     position: relative;
     z-index: 1;
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.menu-card:nth-child(2) .menu-icon {
-    animation-delay: 0.5s;
-    animation-duration: 3.5s;
-}
-
-.menu-card:nth-child(3) .menu-icon {
-    animation-delay: 1s;
-    animation-duration: 2.5s;
-}
-
-.menu-card:nth-child(4) .menu-icon {
-    animation-delay: 1.5s;
-    animation-duration: 3.2s;
-}
+.menu-card:nth-child(2) .menu-icon { animation-delay: 0.5s; animation-duration: 3.5s; }
+.menu-card:nth-child(3) .menu-icon { animation-delay: 1s; animation-duration: 2.5s; }
+.menu-card:nth-child(4) .menu-icon { animation-delay: 1.5s; animation-duration: 3.2s; }
 
 .menu-card h2 {
     font-size: 24px;
@@ -131,6 +135,10 @@
     position: relative;
     z-index: 1;
     letter-spacing: 2px;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .menu-card p {
@@ -139,6 +147,7 @@
     margin-bottom: 5px;
     position: relative;
     z-index: 1;
+    min-height: 20px;
 }
 
 .menu-detail {
@@ -146,6 +155,7 @@
     color: var(--text-muted) !important;
     opacity: 0.7;
     margin-bottom: 3px !important;
+    min-height: 18px;
 }
 
 .menu-footer {
@@ -158,6 +168,7 @@
     font-size: 14px;
     opacity: 0.6;
     font-style: italic;
+    min-height: 20px;
 }
 
 /* ============ OPTIONS SCREEN ============ */
@@ -172,11 +183,12 @@
     border: 1px solid var(--border-glow);
     border-radius: 20px;
     padding: 40px;
-    max-width: 600px;
+    max-width: 650px;
     width: 100%;
     position: relative;
     animation: fadeIn 0.5s ease;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    margin-top: 50px;
 }
 
 .options-container h2 {
@@ -185,34 +197,38 @@
     margin-bottom: 30px;
     font-size: 28px;
     letter-spacing: 3px;
+    min-height: 38px;
 }
 
 .options-section {
-    margin-bottom: 30px;
+    margin-bottom: 25px;
     padding: 20px;
     background: rgba(0, 0, 0, 0.2);
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid rgba(107, 63, 160, 0.2);
 }
 
-.volume-control {
+.volume-control, .language-control {
     margin-bottom: 10px;
 }
 
-.volume-header {
+.volume-header, .language-header {
     display: flex;
     align-items: center;
     gap: 10px;
     margin-bottom: 15px;
+    min-height: 30px;
 }
 
-.volume-icon {
+.volume-icon, .language-icon {
     font-size: 24px;
+    flex-shrink: 0;
 }
 
-.volume-header h3 {
+.volume-header h3, .language-header h3 {
     color: var(--text-light);
     font-size: 16px;
+    white-space: nowrap;
 }
 
 .volume-slider-container {
@@ -224,6 +240,7 @@
 
 .volume-min, .volume-max {
     font-size: 18px;
+    flex-shrink: 0;
 }
 
 .volume-slider {
@@ -267,16 +284,61 @@
     font-size: 14px;
 }
 
+/* ============ LANGUAGE OPTIONS ============ */
+.language-options {
+    display: flex;
+    gap: 15px;
+}
+
+.language-btn {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px 20px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px solid var(--border-glow);
+    border-radius: 12px;
+    color: var(--text-light);
+    font-family: 'Courier New', monospace;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    min-width: 140px;
+}
+
+.language-btn:hover {
+    background: rgba(107, 63, 160, 0.3);
+    border-color: var(--accent-purple);
+    transform: scale(1.02);
+}
+
+.language-btn.active {
+    background: rgba(107, 63, 160, 0.4);
+    border-color: var(--ghost-glow);
+    box-shadow: 0 0 15px rgba(126, 200, 227, 0.3);
+    font-weight: bold;
+}
+
+.language-btn .lang-flag {
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
 .option-item h3 {
     color: var(--text-light);
     margin-bottom: 10px;
     font-size: 16px;
+    min-height: 24px;
 }
 
 .option-description {
     color: var(--text-muted);
     font-size: 14px;
     font-style: italic;
+    min-height: 20px;
 }
 
 .options-footer {
@@ -288,6 +350,7 @@
     color: var(--text-muted);
     font-size: 12px;
     opacity: 0.5;
+    min-height: 18px;
 }
 
 /* ============ PLAYER SELECT SCREEN ============ */
@@ -308,6 +371,7 @@
     position: relative;
     animation: fadeIn 0.5s ease;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    margin-top: 50px;
 }
 
 .player-select-container h2 {
@@ -315,12 +379,14 @@
     margin-bottom: 10px;
     font-size: 28px;
     letter-spacing: 3px;
+    min-height: 38px;
 }
 
 .select-description {
     color: var(--text-muted);
     margin-bottom: 30px;
     font-size: 16px;
+    min-height: 24px;
 }
 
 .player-count-options {
@@ -333,7 +399,7 @@
     background: rgba(107, 63, 160, 0.15);
     border: 2px solid var(--border-glow);
     color: var(--text-light);
-    padding: 30px;
+    padding: 30px 25px;
     font-family: 'Courier New', monospace;
     cursor: pointer;
     border-radius: 15px;
@@ -343,6 +409,7 @@
     flex-direction: column;
     align-items: center;
     gap: 10px;
+    min-width: 180px;
 }
 
 .player-count-btn:hover {
@@ -361,11 +428,13 @@
 .count-label {
     font-size: 18px;
     color: var(--text-light);
+    min-height: 24px;
 }
 
 .count-desc {
     font-size: 12px;
     color: var(--text-muted);
+    min-height: 18px;
 }
 
 /* ============ RESPONSIVE MENU ============ */
@@ -377,6 +446,7 @@
     
     .menu-title {
         font-size: 36px;
+        min-height: 48px;
     }
     
     .menu-subtitle {
@@ -385,10 +455,16 @@
     
     .menu-icon {
         font-size: 40px;
+        min-height: 50px;
     }
     
     .menu-card h2 {
         font-size: 20px;
+        min-height: 28px;
+    }
+    
+    .menu-card {
+        min-height: 200px;
     }
     
     .player-count-options {
@@ -402,6 +478,10 @@
     }
     
     .options-container {
-        padding: 25px;
+        padding: 25px 20px;
+    }
+    
+    .language-options {
+        flex-direction: column;
     }
 }

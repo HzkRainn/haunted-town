@@ -8,9 +8,10 @@
 
 .profile-setup {
     text-align: center;
-    max-width: 500px;
+    max-width: 520px;
     width: 100%;
     animation: fadeIn 1s ease;
+    padding: 20px;
 }
 
 .haunted-title {
@@ -26,6 +27,10 @@
     animation: flicker 3s infinite, glowText 4s infinite;
     margin-bottom: 10px;
     letter-spacing: 3px;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .subtitle {
@@ -34,6 +39,7 @@
     margin-bottom: 10px;
     letter-spacing: 5px;
     text-transform: uppercase;
+    min-height: 24px;
 }
 
 .version-text {
@@ -47,7 +53,7 @@
     background: var(--card-bg);
     border: 1px solid var(--border-glow);
     border-radius: 20px;
-    padding: 40px;
+    padding: 35px;
     box-shadow: 
         0 0 30px rgba(107, 63, 160, 0.2),
         inset 0 0 30px rgba(107, 63, 160, 0.05);
@@ -55,15 +61,15 @@
 }
 
 .avatar-selection {
-    margin-bottom: 30px;
+    margin-bottom: 25px;
 }
 
 .avatar-preview {
-    width: 130px;
-    height: 130px;
+    width: 120px;
+    height: 120px;
     margin: 0 auto 15px;
     background: rgba(20, 20, 40, 0.8);
-    border-radius: 15px;
+    border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -91,6 +97,18 @@
     font-size: 70px;
     transition: all 0.3s ease;
     filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 20px;
 }
 
 .avatar-label {
@@ -98,18 +116,19 @@
     margin-bottom: 15px;
     font-size: 14px;
     letter-spacing: 2px;
+    min-height: 20px;
 }
 
 .avatar-options {
     display: flex;
-    gap: 12px;
+    gap: 10px;
     justify-content: center;
     flex-wrap: wrap;
 }
 
 .avatar-btn {
-    width: 60px;
-    height: 60px;
+    width: 55px;
+    height: 55px;
     font-size: 28px;
     background: rgba(20, 20, 40, 0.8);
     border: 2px solid var(--border-glow);
@@ -121,7 +140,14 @@
     justify-content: center;
     position: relative;
     overflow: hidden;
-    filter: grayscale(20%);
+    padding: 0;
+}
+
+.avatar-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 10px;
 }
 
 .avatar-btn::before {
@@ -134,6 +160,7 @@
     background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
     opacity: 0;
     transition: opacity 0.3s ease;
+    pointer-events: none;
 }
 
 .avatar-btn:hover {
@@ -141,7 +168,6 @@
     transform: scale(1.1);
     border-color: var(--accent-purple);
     box-shadow: 0 0 15px rgba(107, 63, 160, 0.4);
-    filter: grayscale(0%);
 }
 
 .avatar-btn:hover::before {
@@ -155,12 +181,11 @@
         0 0 20px rgba(107, 63, 160, 0.6),
         inset 0 0 15px rgba(126, 200, 227, 0.15);
     transform: scale(1.15);
-    filter: grayscale(0%) brightness(1.1);
 }
 
 .name-input {
     position: relative;
-    margin: 30px 0;
+    margin: 25px 0;
 }
 
 .name-input label {
@@ -170,6 +195,7 @@
     font-size: 14px;
     text-transform: uppercase;
     letter-spacing: 2px;
+    min-height: 20px;
 }
 
 .name-input input {
@@ -185,6 +211,7 @@
     outline: none;
     transition: all 0.3s ease;
     letter-spacing: 2px;
+    min-width: var(--input-min-width);
 }
 
 .name-input input:focus {
@@ -199,39 +226,63 @@
     opacity: 0.5;
 }
 
+.input-glow {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent-purple), transparent);
+    transition: width 0.3s ease;
+    border-radius: 2px;
+}
+
+.name-input input:focus ~ .input-glow {
+    width: 80%;
+}
+
 #start-profile-btn {
     width: 100%;
     padding: 16px;
     font-size: 18px;
     margin-top: 10px;
     letter-spacing: 3px;
+    min-height: 56px;
 }
 
+/* ============ RESPONSIVE PROFILE ============ */
 @media (max-width: 768px) {
     .haunted-title h1 {
         font-size: 32px;
+        min-height: 44px;
     }
     
     .subtitle {
         font-size: 14px;
+        letter-spacing: 3px;
     }
     
     .profile-card {
-        padding: 25px;
+        padding: 25px 20px;
     }
     
     .avatar-preview {
-        width: 110px;
-        height: 110px;
+        width: 100px;
+        height: 100px;
     }
     
     .avatar-circle {
-        font-size: 60px;
+        font-size: 50px;
     }
     
     .avatar-btn {
-        width: 50px;
-        height: 50px;
-        font-size: 24px;
+        width: 48px;
+        height: 48px;
+    }
+    
+    .name-input input {
+        font-size: 16px;
+        padding: 12px 15px;
     }
 }

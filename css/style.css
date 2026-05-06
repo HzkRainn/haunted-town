@@ -17,13 +17,18 @@
     --success-green: #1a5c2a;
     --gold: #c9a84c;
     --border-glow: rgba(107, 63, 160, 0.3);
-    --card-bg: rgba(18, 18, 31, 0.8);
+    --card-bg: rgba(18, 18, 31, 0.85);
     --overlay-dark: rgba(0, 0, 0, 0.7);
     --ghost-white: rgba(126, 200, 227, 0.1);
+    
+    /* Fixed widths for language consistency */
+    --btn-min-width: 160px;
+    --card-min-width: 280px;
+    --input-min-width: 200px;
 }
 
 body {
-    font-family: 'Courier New', 'Consolas', monospace;
+    font-family: 'Courier New', 'Consolas', 'Lucida Console', monospace;
     background: var(--primary-dark);
     color: var(--text-light);
     overflow-x: hidden;
@@ -183,6 +188,9 @@ body {
     text-transform: uppercase;
     letter-spacing: 2px;
     font-weight: bold;
+    min-width: var(--btn-min-width);
+    text-align: center;
+    white-space: nowrap;
 }
 
 .haunted-btn:hover {
@@ -240,6 +248,7 @@ body {
     left: 20px;
     z-index: 100;
     font-size: 14px;
+    white-space: nowrap;
 }
 
 .back-btn:hover {
@@ -261,6 +270,7 @@ body {
     margin: 15px auto 0;
     font-size: 14px;
     text-decoration: underline;
+    white-space: nowrap;
 }
 
 .skip-btn:hover {
@@ -359,6 +369,10 @@ body {
 
 /* ============ RESPONSIVE BASE ============ */
 @media (max-width: 768px) {
+    :root {
+        --btn-min-width: 140px;
+    }
+    
     .haunted-btn {
         padding: 12px 24px;
         font-size: 14px;
