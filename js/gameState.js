@@ -1,4 +1,4 @@
-// ============ GAME STATE MANAGEMENT - MVP SYSTEM & BALANCE ============
+// ============ GAME STATE MANAGEMENT - SPECTRE HAUNT & FORESEER LOGIC ============
 
 class GameState {
     constructor() {
@@ -13,13 +13,13 @@ class GameState {
             isProtected: false,
             protectionType: null,
             extraLife: false,
-            isInfected: false,
-            infectedBy: null,
+            isHaunted: false, // Spectre haunt status
+            hauntedBy: null,
+            hauntedRound: 0,
             promotedBy: null,
-            // Skill tracking
             skillUsedThisRound: false,
-            instantPredictUsed: false, // For Foreseer's instant predict
-            promotionCount: 0 // For Village Chief
+            instantPredictUsed: false,
+            promotionCount: 0
         };
 
         this.players = [];
@@ -35,22 +35,21 @@ class GameState {
         this.timeRemaining = 0;
         this.eliminatedTonight = [];
         
-        // Cooldowns - UPDATED: All roles have at least 1 round cooldown
-        this.spectreCooldown = 0;
-        this.ghostCooldown = {}; // Per player cooldown
-        this.guardianAngelCooldowns = {
-            shield: 0,
-            extraLife: 0
-        };
-        this.guardianAngelUsedThisRound = {
-            shield: false,
-            extraLife: false
-        };
-        this.protectorCooldown = {}; // Per player cooldown
-        this.foreseerCooldown = {}; // Per player cooldown
-        this.villageChiefUsed = false;
-        this.villageChiefMaxPromotions = 1; // Default for 5 players
-        this.villageChiefPromotionCount = 0;
+        // COOLDOWN SYSTEM
+        this.skillUsageThisRound = {};
+        this.skillCooldownRemaining = {};
+        
+        // Spectre cooldown
+        this.spectreCooldownRemaining = 0;
+        
+        // Guardian Angel separate cooldowns
+        this.guardianAngelShieldCooldown = 0;
+        this.guardianAngelExtraLifeCooldown = 0;
+        this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
+        
+        // Village Chief promotion tracking
+        this.villageChiefPromotionsUsed = 0;
+        this.villageChiefMaxPromotions = 1;
         
         this.nightActions = {};
         this.discussionMessages = [];
@@ -58,13 +57,17 @@ class GameState {
         this.winner = null;
         
         // MVP System
-        this.mvpScores = {}; // Player ID -> score
-        this.contributionLog = []; // Log semua kontribusi
+        this.mvpScores = {};
+        this.contributionLog = [];
         
         // Foreseer-Village Chief synergy
-        this.foreseerIdentifiedVillager = null; // Player ID yang di-identify oleh foreseer
+        this.foreseerIdentifiedVillager = null;
         this.hasVillageChief = false;
         this.hasForeseer = false;
+        this.hasSpectre = false;
+        
+        // Online tracking
+        this.onlinePlayerCount = 1;
     }
 
     reset() {
@@ -82,8 +85,9 @@ class GameState {
             isProtected: false,
             protectionType: null,
             extraLife: false,
-            isInfected: false,
-            infectedBy: null,
+            isHaunted: false,
+            hauntedBy: null,
+            hauntedRound: 0,
             promotedBy: null,
             skillUsedThisRound: false,
             instantPredictUsed: false,
@@ -98,19 +102,22 @@ class GameState {
         this.eliminatedTonight = [];
         this.gameOver = false;
         this.winner = null;
-        this.spectreCooldown = 0;
-        this.ghostCooldown = {};
-        this.guardianAngelCooldowns = { shield: 0, extraLife: 0 };
+        
+        this.skillUsageThisRound = {};
+        this.skillCooldownRemaining = {};
+        this.spectreCooldownRemaining = 0;
+        this.guardianAngelShieldCooldown = 0;
+        this.guardianAngelExtraLifeCooldown = 0;
         this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
-        this.protectorCooldown = {};
-        this.foreseerCooldown = {};
-        this.villageChiefUsed = false;
-        this.villageChiefPromotionCount = 0;
+        this.villageChiefPromotionsUsed = 0;
+        
         this.mvpScores = {};
         this.contributionLog = [];
         this.foreseerIdentifiedVillager = null;
         this.hasVillageChief = false;
         this.hasForeseer = false;
+        this.hasSpectre = false;
+        
         this.stopTimer();
     }
 
@@ -135,7 +142,7 @@ class GameState {
     }
 
     getSpectre() {
-        return this.players.find(p => p.role === 'spectre' && p.isAlive);
+        return this.players.find(p => p.role === 'spectre');
     }
 
     getVillagers() {
@@ -157,104 +164,158 @@ class GameState {
         return this.players.find(p => p.role === 'foreseer' && p.isAlive);
     }
 
-    // ============ COOLDOWN CHECKS - UPDATED ============
+    // ============ COOLDOWN SYSTEM ============
+    canUseSkill(playerId, role) {
+        const player = this.getPlayerById(playerId);
+        if (!player) return false;
+        
+        // Dead players - special rules
+        if (!player.isAlive) {
+            if (role === 'spectre') return this.spectreCooldownRemaining <= 0;
+            if (role === 'guardian_angel') {
+                return this.guardianAngelShieldCooldown <= 0 || this.guardianAngelExtraLifeCooldown <= 0;
+            }
+            return false;
+        }
+        
+        const cooldownRemaining = this.skillCooldownRemaining[playerId] || 0;
+        if (cooldownRemaining > 0) return false;
+        if (this.skillUsageThisRound[playerId]) return false;
+        
+        switch(role) {
+            case 'spectre': return this.spectreCooldownRemaining <= 0;
+            case 'guardian_angel':
+                if (this.guardianAngelUsedThisRound.shield && this.guardianAngelUsedThisRound.extraLife) return false;
+                return this.guardianAngelShieldCooldown <= 0 || this.guardianAngelExtraLifeCooldown <= 0;
+            case 'village_chief': return this.villageChiefPromotionsUsed < this.villageChiefMaxPromotions;
+            case 'villager': return false;
+            default: return true;
+        }
+    }
+
     canGhostAct(playerId) {
-        return !this.ghostCooldown[playerId] || this.ghostCooldown[playerId] <= 0;
+        const player = this.getPlayerById(playerId);
+        if (!player || !player.isAlive) return false;
+        const cooldown = this.skillCooldownRemaining[playerId] || 0;
+        return cooldown <= 0 && !this.skillUsageThisRound[playerId];
     }
 
     canSpectreAct() {
-        return this.spectreCooldown <= 0;
+        return this.spectreCooldownRemaining <= 0;
     }
 
     canForeseerInvestigate(playerId) {
-        return !this.foreseerCooldown[playerId] || this.foreseerCooldown[playerId] <= 0;
+        const player = this.getPlayerById(playerId);
+        if (!player || !player.isAlive) return false;
+        const cooldown = this.skillCooldownRemaining[playerId] || 0;
+        return cooldown <= 0 && !this.skillUsageThisRound[playerId];
     }
 
     canForeseerInstantPredict(playerId) {
-        // Only available if Village Chief exists and Foreseer hasn't used it yet
         const player = this.getPlayerById(playerId);
-        return player && player.role === 'foreseer' && !player.instantPredictUsed && this.hasVillageChief;
+        if (!player || !player.isAlive) return false;
+        return !player.instantPredictUsed && this.hasVillageChief;
     }
 
     canGuardianAngelShield() {
-        return this.guardianAngelCooldowns.shield <= 0 && !this.guardianAngelUsedThisRound.shield;
+        return this.guardianAngelShieldCooldown <= 0 && !this.guardianAngelUsedThisRound.shield;
     }
 
     canGuardianAngelExtraLife() {
-        return this.guardianAngelCooldowns.extraLife <= 0 && !this.guardianAngelUsedThisRound.extraLife;
+        return this.guardianAngelExtraLifeCooldown <= 0 && !this.guardianAngelUsedThisRound.extraLife;
     }
 
     canProtectorAct(playerId) {
-        return !this.protectorCooldown[playerId] || this.protectorCooldown[playerId] <= 0;
+        const player = this.getPlayerById(playerId);
+        if (!player || !player.isAlive) return false;
+        const cooldown = this.skillCooldownRemaining[playerId] || 0;
+        return cooldown <= 0 && !this.skillUsageThisRound[playerId];
     }
 
     canVillageChiefPromote() {
-        if (this.playerCount === 5) {
-            return this.villageChiefPromotionCount < 1;
-        } else if (this.playerCount === 10) {
-            return this.villageChiefPromotionCount < 2;
-        }
-        return false;
+        return this.villageChiefPromotionsUsed < this.villageChiefMaxPromotions;
     }
 
-    // ============ SET COOLDOWNS ============
-    setGhostCooldown(playerId) {
-        this.ghostCooldown[playerId] = 1; // 1 round cooldown
+    // ============ MARK SKILL USED ============
+    markSkillUsed(playerId, cooldownRounds = 1) {
+        this.skillUsageThisRound[playerId] = true;
+        this.skillCooldownRemaining[playerId] = cooldownRounds;
     }
 
-    setSpectreCooldown() {
-        this.spectreCooldown = 2;
+    markSpectreUsed() {
+        this.spectreCooldownRemaining = 2;
     }
 
-    setForeseerCooldown(playerId) {
-        this.foreseerCooldown[playerId] = 1; // 1 round cooldown
-    }
-
-    setProtectorCooldown(playerId) {
-        this.protectorCooldown[playerId] = 1; // 1 round cooldown
-    }
-
-    setGuardianAngelShieldCooldown() {
-        this.guardianAngelCooldowns.shield = 2;
+    markGuardianShieldUsed() {
         this.guardianAngelUsedThisRound.shield = true;
+        this.guardianAngelShieldCooldown = 2;
     }
 
-    setGuardianAngelExtraLifeCooldown() {
-        this.guardianAngelCooldowns.extraLife = 2;
+    markGuardianExtraLifeUsed() {
         this.guardianAngelUsedThisRound.extraLife = true;
+        this.guardianAngelExtraLifeCooldown = 2;
     }
 
-    useVillageChiefPromotion() {
-        this.villageChiefPromotionCount++;
-        if ((this.playerCount === 5 && this.villageChiefPromotionCount >= 1) ||
-            (this.playerCount === 10 && this.villageChiefPromotionCount >= 2)) {
-            this.villageChiefUsed = true;
+    markVillageChiefPromotion() {
+        this.villageChiefPromotionsUsed++;
+    }
+
+    // ============ ROUND TRANSITION ============
+    onRoundEnd() {
+        this.skillUsageThisRound = {};
+        this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
+        
+        for (const playerId in this.skillCooldownRemaining) {
+            if (this.skillCooldownRemaining[playerId] > 0) {
+                this.skillCooldownRemaining[playerId]--;
+            }
+        }
+        
+        if (this.spectreCooldownRemaining > 0) this.spectreCooldownRemaining--;
+        if (this.guardianAngelShieldCooldown > 0) this.guardianAngelShieldCooldown--;
+        if (this.guardianAngelExtraLifeCooldown > 0) this.guardianAngelExtraLifeCooldown--;
+        
+        // Process Spectre haunt transformations
+        this.processHauntTransformations();
+    }
+
+    onNightStart() {
+        this.skillUsageThisRound = {};
+        this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
+    }
+
+    // ============ SPECTRE HAUNT SYSTEM ============
+    processHauntTransformations() {
+        // Players haunted by Spectre transform after 1 full round
+        const transforming = this.players.filter(p => 
+            p.isAlive && p.isHaunted && p.hauntedRound < this.round
+        );
+        
+        for (const player of transforming) {
+            console.log(`${player.name} transforms into a ghost from Spectre's haunt!`);
+            player.role = 'ghost';
+            player.isHaunted = false;
+            player.hauntedBy = null;
+            player.hauntedRound = 0;
+            if (player.hauntedBy) {
+                this.addContribution(player.hauntedBy, 'haunt_transform', 30);
+            }
         }
     }
 
-    // ============ DECREASE COOLDOWNS ============
-    decreaseCooldowns() {
-        // Ghost cooldowns
-        for (const playerId in this.ghostCooldown) {
-            if (this.ghostCooldown[playerId] > 0) this.ghostCooldown[playerId]--;
+    hauntPlayer(spectreId, targetId) {
+        const target = this.getPlayerById(targetId);
+        if (target && target.isAlive && !target.isHaunted) {
+            target.isHaunted = true;
+            target.hauntedBy = spectreId;
+            target.hauntedRound = this.round; // Will transform after this round ends
+            console.log(`${target.name} has been haunted by Spectre! Will transform next round.`);
         }
-        
-        // Spectre cooldown
-        if (this.spectreCooldown > 0) this.spectreCooldown--;
-        
-        // Guardian Angel cooldowns
-        if (this.guardianAngelCooldowns.shield > 0) this.guardianAngelCooldowns.shield--;
-        if (this.guardianAngelCooldowns.extraLife > 0) this.guardianAngelCooldowns.extraLife--;
-        
-        // Protector cooldowns
-        for (const playerId in this.protectorCooldown) {
-            if (this.protectorCooldown[playerId] > 0) this.protectorCooldown[playerId]--;
-        }
-        
-        // Foreseer cooldowns
-        for (const playerId in this.foreseerCooldown) {
-            if (this.foreseerCooldown[playerId] > 0) this.foreseerCooldown[playerId]--;
-        }
+    }
+
+    isPlayerHaunted(playerId) {
+        const player = this.getPlayerById(playerId);
+        return player && player.isHaunted;
     }
 
     // ============ GAME END CHECK ============
@@ -279,48 +340,21 @@ class GameState {
             return true;
         }
         
-        this.processPendingTransformations();
         return false;
-    }
-
-    processPendingTransformations() {
-        const readyToTransform = this.players.filter(p => 
-            p.isAlive && p.isInfected && !p.transformationPending
-        );
-        
-        for (const player of readyToTransform) {
-            player.transformationPending = true;
-        }
-        
-        const transforming = this.players.filter(p => 
-            p.isAlive && p.isInfected && p.transformationPending && 
-            p.infectedRound < this.round
-        );
-        
-        for (const player of transforming) {
-            player.role = 'ghost';
-            player.isInfected = false;
-            player.transformationPending = false;
-            player.infectedBy = null;
-            this.addContribution(player.infectedBy, 'infection_transform', 30);
-        }
     }
 
     switchPhase() {
         if (this.currentPhase === 'night') {
             this.currentPhase = 'discussion';
-            this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
-            this.player.skillUsedThisRound = false;
         } else if (this.currentPhase === 'discussion') {
             this.currentPhase = 'voting';
         } else if (this.currentPhase === 'voting') {
             this.currentPhase = 'night';
             this.round++;
-            this.guardianAngelUsedThisRound = { shield: false, extraLife: false };
-            this.player.skillUsedThisRound = false;
+            this.onRoundEnd();
+            this.onNightStart();
             this.nightActions = {};
-            this.processPendingTransformations();
-            this.decreaseCooldowns();
+            this.processHauntTransformations();
         }
     }
 
@@ -333,38 +367,50 @@ class GameState {
         }
     }
 
+    // ============ FORESEER INVESTIGATION LOGIC ============
+    determineInvestigationResult(targetId) {
+        const target = this.getPlayerById(targetId);
+        if (!target) return false;
+        
+        // In 5-player games: 100% accurate
+        if (this.playerCount === 5) {
+            return ['ghost', 'spectre'].includes(target.role);
+        }
+        
+        // In 10-player games: 70% accurate, Spectre haunt causes false positives
+        let isEvil = ['ghost', 'spectre'].includes(target.role);
+        
+        // If target is haunted by Spectre, they appear evil (false positive for good players)
+        if (target.isHaunted && !isEvil) {
+            // 80% chance haunted player appears evil
+            if (Math.random() < 0.8) {
+                return true; // False positive - haunted player appears evil
+            }
+        }
+        
+        // Normal 70% accuracy
+        if (!isEvil && Math.random() < 0.3) return true; // False positive
+        if (isEvil && Math.random() < 0.2) return false; // False negative
+        
+        return isEvil;
+    }
+
     // ============ MVP SYSTEM ============
     addContribution(playerId, action, points) {
         if (!playerId) return;
-        
-        if (!this.mvpScores[playerId]) {
-            this.mvpScores[playerId] = 0;
-        }
-        
+        if (!this.mvpScores[playerId]) this.mvpScores[playerId] = 0;
         this.mvpScores[playerId] += points;
         
         this.contributionLog.push({
-            playerId: playerId,
-            action: action,
-            points: points,
-            round: this.round,
-            phase: this.currentPhase
+            playerId, action, points,
+            round: this.round, phase: this.currentPhase
         });
-        
-        console.log(`MVP: ${this.getPlayerById(playerId)?.name} +${points} pts (${action})`);
     }
 
     calculateMVPScores() {
-        // Bonus points based on survival
         this.players.forEach(player => {
             if (player.isAlive) {
-                // Surviving players get bonus
                 this.addContribution(player.id, 'survival', 20);
-            }
-            
-            // Correct votes bonus
-            if (player.role && ['villager', 'foreseer', 'guardian_angel', 'protector', 'village_chief'].includes(player.role)) {
-                // Good players who voted correctly get bonus (calculated during voting)
             }
         });
     }
@@ -380,27 +426,21 @@ class GameState {
             }
         }
         
-        return {
-            player: this.getPlayerById(mvpId),
-            score: maxScore
-        };
+        return { player: this.getPlayerById(mvpId), score: maxScore };
     }
 
     getMVPRanking() {
-        const ranking = Object.entries(this.mvpScores)
+        return Object.entries(this.mvpScores)
             .map(([playerId, score]) => ({
                 player: this.getPlayerById(playerId),
                 score: score
             }))
             .sort((a, b) => b.score - a.score);
-        
-        return ranking;
     }
 
-    // ============ FORESEER-VILLAGE CHIEF SYNERGY ============
+    // ============ FORESEER SYNERGY ============
     setForeseerIdentifiedVillager(playerId) {
         this.foreseerIdentifiedVillager = playerId;
-        console.log(`Foreseer identified ${this.getPlayerById(playerId)?.name} as a villager`);
     }
 
     getForeseerIdentifiedVillager() {
@@ -410,7 +450,17 @@ class GameState {
     clearForeseerIdentified() {
         this.foreseerIdentifiedVillager = null;
     }
+    
+    // ============ DEAD PLAYER CHECKS ============
+    canPlayerChat(playerId) {
+        const player = this.getPlayerById(playerId);
+        return player && player.isAlive;
+    }
+    
+    canPlayerVote(playerId) {
+        const player = this.getPlayerById(playerId);
+        return player && player.isAlive;
+    }
 }
 
-// Global game state instance
 const gameState = new GameState();

@@ -1,4 +1,4 @@
-// ============ ENHANCED DYNAMIC AUDIO SYSTEM ============
+// ============ ENHANCED DYNAMIC AUDIO SYSTEM - VOLUME FIX ============
 
 class AudioManager {
     constructor() {
@@ -29,7 +29,7 @@ class AudioManager {
         }
     }
 
-    // Helper: Create oscillator with gain
+    // Helper: Create oscillator with gain and filter
     createOsc(type, freq) {
         if (!this.ctx) this.initContext();
         if (!this.ctx) return null;
@@ -83,25 +83,33 @@ class AudioManager {
         this.currentTrack = 'profile';
         if (this.isMuted) return;
         
-        const vol = (this.volume / 100) * 0.15;
+        const vol = (this.volume / 100) * 0.18; // INCREASED VOLUME
         
         // Bass pulse
-        const { osc: bass, gain: bassGain } = this.createOsc('sawtooth', 110);
+        const bassResult = this.createOsc('sawtooth', 110);
+        if (!bassResult) return;
+        const { osc: bass, gain: bassGain } = bassResult;
         bassGain.gain.setValueAtTime(vol * 0.6, this.ctx.currentTime);
         bass.start();
         
         // Synth pulse layer
-        const { osc: pulse, gain: pulseGain } = this.createOsc('square', 220);
-        pulseGain.gain.setValueAtTime(vol * 0.3, this.ctx.currentTime);
-        pulse.start();
+        const pulseResult = this.createOsc('square', 220);
+        if (pulseResult) {
+            const { osc: pulse, gain: pulseGain } = pulseResult;
+            pulseGain.gain.setValueAtTime(vol * 0.3, this.ctx.currentTime);
+            pulse.start();
+        }
         
         // Hi-hat tick for energy
         const tickInterval = setInterval(() => {
-            const { osc: tick, gain: tickGain } = this.createOsc('square', 8000);
-            tickGain.gain.setValueAtTime(vol * 0.15, this.ctx.currentTime);
-            tickGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
-            tick.start();
-            tick.stop(this.ctx.currentTime + 0.05);
+            const tickResult = this.createOsc('square', 8000);
+            if (tickResult) {
+                const { osc: tick, gain: tickGain } = tickResult;
+                tickGain.gain.setValueAtTime(vol * 0.15, this.ctx.currentTime);
+                tickGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+                tick.start();
+                tick.stop(this.ctx.currentTime + 0.05);
+            }
         }, 250);
         this.intervals.push(tickInterval);
         
@@ -112,12 +120,6 @@ class AudioManager {
         }, 400);
         this.intervals.push(pulseInterval);
         
-        // Frequency wobble
-        const wobbleInterval = setInterval(() => {
-            bass.frequency.setValueAtTime(100 + Math.random() * 30, this.ctx.currentTime);
-        }, 500);
-        this.intervals.push(wobbleInterval);
-        
         this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
@@ -127,10 +129,12 @@ class AudioManager {
         this.currentTrack = 'menu';
         if (this.isMuted) return;
         
-        const vol = (this.volume / 100) * 0.12;
+        const vol = (this.volume / 100) * 0.15; // INCREASED VOLUME
         
         // Deep ambient pad
-        const { osc: pad, gain: padGain, filter: padFilter } = this.createOsc('sine', 60);
+        const padResult = this.createOsc('sine', 60);
+        if (!padResult) return;
+        const { osc: pad, gain: padGain, filter: padFilter } = padResult;
         padFilter.frequency.value = 300;
         padGain.gain.setValueAtTime(vol * 0.5, this.ctx.currentTime);
         pad.start();
@@ -146,12 +150,15 @@ class AudioManager {
         const notes = [130.81, 164.81, 196.00, 261.63];
         let noteIndex = 0;
         const pianoInterval = setInterval(() => {
-            const { osc: note, gain: noteGain } = this.createOsc('triangle', notes[noteIndex]);
-            noteGain.gain.setValueAtTime(0, this.ctx.currentTime);
-            noteGain.gain.linearRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.8);
-            noteGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
-            note.start();
-            note.stop(this.ctx.currentTime + 3);
+            const noteResult = this.createOsc('triangle', notes[noteIndex]);
+            if (noteResult) {
+                const { osc: note, gain: noteGain } = noteResult;
+                noteGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                noteGain.gain.linearRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.8);
+                noteGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
+                note.start();
+                note.stop(this.ctx.currentTime + 3);
+            }
             noteIndex = (noteIndex + 1) % notes.length;
         }, 4000);
         this.intervals.push(pianoInterval);
@@ -181,47 +188,39 @@ class AudioManager {
     }
 
     playGhostTheme() {
-        const vol = (this.volume / 100) * 0.2;
+        const vol = (this.volume / 100) * 0.25; // INCREASED
         
-        // Deep rumble
-        const { osc: rumble, gain: rumbleGain } = this.createOsc('sawtooth', 35);
+        const rumbleResult = this.createOsc('sawtooth', 35);
+        if (!rumbleResult) return;
+        const { osc: rumble, gain: rumbleGain } = rumbleResult;
         rumbleGain.gain.value = vol * 0.8;
         rumble.start();
         
-        // Whisper layer - reversed-like effect
         const whisperInterval = setInterval(() => {
-            const { osc: whisper, gain: wGain } = this.createOsc('triangle', 200 + Math.random() * 100);
-            wGain.gain.setValueAtTime(0, this.ctx.currentTime);
-            wGain.gain.linearRampToValueAtTime(vol * 0.4, this.ctx.currentTime + 0.3);
-            wGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.5);
-            whisper.start();
-            whisper.stop(this.ctx.currentTime + 1.5);
+            const whisperResult = this.createOsc('triangle', 200 + Math.random() * 100);
+            if (whisperResult) {
+                const { osc: whisper, gain: wGain } = whisperResult;
+                wGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                wGain.gain.linearRampToValueAtTime(vol * 0.4, this.ctx.currentTime + 0.3);
+                wGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 1.5);
+                whisper.start();
+                whisper.stop(this.ctx.currentTime + 1.5);
+            }
         }, 2000);
         this.intervals.push(whisperInterval);
-        
-        // Echo bell
-        const bellInterval = setInterval(() => {
-            const { osc: bell, gain: bGain } = this.createOsc('sine', 880);
-            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
-            bGain.gain.linearRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.1);
-            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
-            bell.start();
-            bell.stop(this.ctx.currentTime + 2);
-        }, 5000);
-        this.intervals.push(bellInterval);
         
         this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playSpectreTheme() {
-        const vol = (this.volume / 100) * 0.2;
+        const vol = (this.volume / 100) * 0.25; // INCREASED
         
-        // Aggressive bass
-        const { osc: bass, gain: bassGain } = this.createOsc('sawtooth', 150);
+        const bassResult = this.createOsc('sawtooth', 150);
+        if (!bassResult) return;
+        const { osc: bass, gain: bassGain } = bassResult;
         bassGain.gain.value = vol * 0.6;
         bass.start();
         
-        // Glitch distortion
         const glitchInterval = setInterval(() => {
             bass.frequency.setValueAtTime(100 + Math.random() * 300, this.ctx.currentTime);
             bassGain.gain.setValueAtTime(vol * 0.8, this.ctx.currentTime);
@@ -229,35 +228,28 @@ class AudioManager {
         }, 200);
         this.intervals.push(glitchInterval);
         
-        // High freq screech
-        const screechInterval = setInterval(() => {
-            const { osc: screech, gain: sGain } = this.createOsc('square', 3000 + Math.random() * 2000);
-            sGain.gain.setValueAtTime(vol * 0.2, this.ctx.currentTime);
-            sGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
-            screech.start();
-            screech.stop(this.ctx.currentTime + 0.3);
-        }, 1000);
-        this.intervals.push(screechInterval);
-        
         this.bgMusicInterval = setInterval(() => {}, 5000);
     }
 
     playAngelTheme() {
-        const vol = (this.volume / 100) * 0.12;
+        const vol = (this.volume / 100) * 0.16; // INCREASED
         
-        // Choir-like pad
-        const { osc: choir, gain: choirGain } = this.createOsc('sine', 523.25);
+        const choirResult = this.createOsc('sine', 523.25);
+        if (!choirResult) return;
+        const { osc: choir, gain: choirGain } = choirResult;
         choirGain.gain.value = vol * 0.6;
         choir.start();
         
-        // Bell tones
         const bellInterval = setInterval(() => {
-            const { osc: bell, gain: bGain } = this.createOsc('sine', 1047);
-            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
-            bGain.gain.linearRampToValueAtTime(vol * 0.5, this.ctx.currentTime + 0.2);
-            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
-            bell.start();
-            bell.stop(this.ctx.currentTime + 3);
+            const bellResult = this.createOsc('sine', 1047);
+            if (bellResult) {
+                const { osc: bell, gain: bGain } = bellResult;
+                bGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                bGain.gain.linearRampToValueAtTime(vol * 0.5, this.ctx.currentTime + 0.2);
+                bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 3);
+                bell.start();
+                bell.stop(this.ctx.currentTime + 3);
+            }
         }, 3000);
         this.intervals.push(bellInterval);
         
@@ -265,87 +257,63 @@ class AudioManager {
     }
 
     playProtectorTheme() {
-        const vol = (this.volume / 100) * 0.13;
+        const vol = (this.volume / 100) * 0.17; // INCREASED
         
-        // Steady drum-like pulse
-        const { osc: drum, gain: drumGain } = this.createOsc('triangle', 80);
+        const drumResult = this.createOsc('triangle', 80);
+        if (!drumResult) return;
+        const { osc: drum, gain: drumGain } = drumResult;
         drumGain.gain.value = vol * 0.5;
         drum.start();
         
-        // Heroic pad
-        const { osc: pad, gain: padGain } = this.createOsc('square', 196);
-        padGain.gain.value = vol * 0.3;
-        pad.start();
-        
-        // Rhythmic pulse
-        const pulseInterval = setInterval(() => {
-            drumGain.gain.setValueAtTime(vol * 0.7, this.ctx.currentTime);
-            drumGain.gain.exponentialRampToValueAtTime(vol * 0.3, this.ctx.currentTime + 0.2);
-        }, 1000);
-        this.intervals.push(pulseInterval);
+        const padResult = this.createOsc('square', 196);
+        if (padResult) {
+            const { osc: pad, gain: padGain } = padResult;
+            padGain.gain.value = vol * 0.3;
+            pad.start();
+        }
         
         this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playChiefTheme() {
-        const vol = (this.volume / 100) * 0.13;
+        const vol = (this.volume / 100) * 0.17; // INCREASED
         
-        // Deep orchestral
-        const { osc: orch, gain: orchGain } = this.createOsc('triangle', 65.41);
+        const orchResult = this.createOsc('triangle', 65.41);
+        if (!orchResult) return;
+        const { osc: orch, gain: orchGain } = orchResult;
         orchGain.gain.value = vol * 0.7;
         orch.start();
-        
-        // Authority brass-like
-        const brassInterval = setInterval(() => {
-            const { osc: brass, gain: bGain } = this.createOsc('square', 130.81);
-            bGain.gain.setValueAtTime(0, this.ctx.currentTime);
-            bGain.gain.linearRampToValueAtTime(vol * 0.4, this.ctx.currentTime + 0.5);
-            bGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
-            brass.start();
-            brass.stop(this.ctx.currentTime + 2);
-        }, 4000);
-        this.intervals.push(brassInterval);
         
         this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playForeseerTheme() {
-        const vol = (this.volume / 100) * 0.1;
+        const vol = (this.volume / 100) * 0.13; // INCREASED
         
-        // High frequency sparkle
-        const { osc: sparkle, gain: sGain } = this.createOsc('sine', 1200);
+        const sparkleResult = this.createOsc('sine', 1200);
+        if (!sparkleResult) return;
+        const { osc: sparkle, gain: sGain } = sparkleResult;
         sGain.gain.value = vol * 0.3;
         sparkle.start();
         
-        // Mystical ambient
-        const { osc: ambient, gain: aGain } = this.createOsc('triangle', 300);
-        aGain.gain.value = vol * 0.4;
-        ambient.start();
-        
-        // Sparkle movement
-        const sparkleInterval = setInterval(() => {
-            sparkle.frequency.setValueAtTime(800 + Math.random() * 800, this.ctx.currentTime);
-            sGain.gain.setValueAtTime(vol * 0.4, this.ctx.currentTime);
-            sGain.gain.exponentialRampToValueAtTime(vol * 0.1, this.ctx.currentTime + 0.5);
-        }, 500);
-        this.intervals.push(sparkleInterval);
+        const ambientResult = this.createOsc('triangle', 300);
+        if (ambientResult) {
+            const { osc: ambient, gain: aGain } = ambientResult;
+            aGain.gain.value = vol * 0.4;
+            ambient.start();
+        }
         
         this.bgMusicInterval = setInterval(() => {}, 6000);
     }
 
     playVillagerTheme() {
-        const vol = (this.volume / 100) * 0.08;
+        const vol = (this.volume / 100) * 0.11; // INCREASED
         
-        // Soft, neutral pad
-        const { osc: pad, gain: padGain } = this.createOsc('sine', 261.63);
+        const padResult = this.createOsc('sine', 261.63);
+        if (!padResult) return;
+        const { osc: pad, gain: padGain } = padResult;
         padGain.gain.value = vol * 0.5;
         pad.start();
-        
-        // Gentle movement
-        const moveInterval = setInterval(() => {
-            pad.frequency.setValueAtTime(240 + Math.random() * 40, this.ctx.currentTime);
-        }, 3000);
-        this.intervals.push(moveInterval);
         
         this.bgMusicInterval = setInterval(() => {}, 8000);
     }
@@ -364,51 +332,32 @@ class AudioManager {
     }
 
     playDiscussionNormal() {
-        const vol = (this.volume / 100) * 0.08;
+        const vol = (this.volume / 100) * 0.10;
         
-        // Low ambient
-        const { osc: ambient, gain: aGain } = this.createOsc('sine', 100);
+        const ambientResult = this.createOsc('sine', 100);
+        if (!ambientResult) return;
+        const { osc: ambient, gain: aGain } = ambientResult;
         aGain.gain.value = vol * 0.5;
         ambient.start();
-        
-        // Subtle ticking
-        const tickInterval = setInterval(() => {
-            const { osc: tick, gain: tGain } = this.createOsc('square', 440);
-            tGain.gain.setValueAtTime(vol * 0.3, this.ctx.currentTime);
-            tGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.03);
-            tick.start();
-            tick.stop(this.ctx.currentTime + 0.03);
-        }, 1500);
-        this.intervals.push(tickInterval);
         
         this.bgMusicInterval = setInterval(() => {}, 8000);
     }
 
     playDiscussionKill() {
-        const vol = (this.volume / 100) * 0.18;
+        const vol = (this.volume / 100) * 0.20;
         
-        // Intense sawtooth
-        const { osc: intense, gain: iGain } = this.createOsc('sawtooth', 250);
+        const intenseResult = this.createOsc('sawtooth', 250);
+        if (!intenseResult) return;
+        const { osc: intense, gain: iGain } = intenseResult;
         iGain.gain.value = vol * 0.6;
         intense.start();
         
-        // Heartbeat pulse
         const heartbeatInterval = setInterval(() => {
             iGain.gain.setValueAtTime(vol * 0.8, this.ctx.currentTime);
             iGain.gain.exponentialRampToValueAtTime(vol * 0.2, this.ctx.currentTime + 0.15);
             intense.frequency.setValueAtTime(200 + Math.random() * 200, this.ctx.currentTime);
         }, 500);
         this.intervals.push(heartbeatInterval);
-        
-        // Percussion hit
-        const percInterval = setInterval(() => {
-            const { osc: perc, gain: pGain } = this.createOsc('square', 60);
-            pGain.gain.setValueAtTime(vol * 0.7, this.ctx.currentTime);
-            pGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
-            perc.start();
-            perc.stop(this.ctx.currentTime + 0.3);
-        }, 2000);
-        this.intervals.push(percInterval);
         
         this.bgMusicInterval = setInterval(() => {}, 5000);
     }
@@ -419,23 +368,26 @@ class AudioManager {
         this.currentTrack = 'victory';
         if (this.isMuted) return;
         
-        const vol = (this.volume / 100) * 0.15;
+        const vol = (this.volume / 100) * 0.18;
         
-        // Relief chord - major
-        const { osc: chord, gain: cGain } = this.createOsc('sine', 523.25);
+        const chordResult = this.createOsc('sine', 523.25);
+        if (!chordResult) return;
+        const { osc: chord, gain: cGain } = chordResult;
         cGain.gain.value = vol * 0.5;
         chord.start();
         
-        // Light piano notes
         const notes = [523.25, 659.25, 783.99, 1046.5];
         notes.forEach((freq, i) => {
             setTimeout(() => {
-                const { osc: note, gain: nGain } = this.createOsc('triangle', freq);
-                nGain.gain.setValueAtTime(0, this.ctx.currentTime);
-                nGain.gain.linearRampToValueAtTime(vol * 0.6, this.ctx.currentTime + 0.3);
-                nGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
-                note.start();
-                note.stop(this.ctx.currentTime + 2);
+                const noteResult = this.createOsc('triangle', freq);
+                if (noteResult) {
+                    const { osc: note, gain: nGain } = noteResult;
+                    nGain.gain.setValueAtTime(0, this.ctx.currentTime);
+                    nGain.gain.linearRampToValueAtTime(vol * 0.6, this.ctx.currentTime + 0.3);
+                    nGain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 2);
+                    note.start();
+                    note.stop(this.ctx.currentTime + 2);
+                }
             }, i * 500);
         });
         
@@ -447,25 +399,20 @@ class AudioManager {
         this.currentTrack = 'defeat';
         if (this.isMuted) return;
         
-        const vol = (this.volume / 100) * 0.18;
+        const vol = (this.volume / 100) * 0.20;
         
-        // Dark drone
-        const { osc: drone, gain: dGain } = this.createOsc('sawtooth', 45);
+        const droneResult = this.createOsc('sawtooth', 45);
+        if (!droneResult) return;
+        const { osc: drone, gain: dGain } = droneResult;
         dGain.gain.value = vol * 0.8;
         drone.start();
         
-        // Minor chord sustain
-        const { osc: minor, gain: mGain } = this.createOsc('triangle', 110);
-        mGain.gain.value = vol * 0.4;
-        minor.start();
-        
-        // Low rumble
-        const rumbleInterval = setInterval(() => {
-            drone.frequency.setValueAtTime(40 + Math.random() * 15, this.ctx.currentTime);
-            dGain.gain.setValueAtTime(vol * 0.9, this.ctx.currentTime);
-            dGain.gain.exponentialRampToValueAtTime(vol * 0.5, this.ctx.currentTime + 0.5);
-        }, 1000);
-        this.intervals.push(rumbleInterval);
+        const minorResult = this.createOsc('triangle', 110);
+        if (minorResult) {
+            const { osc: minor, gain: mGain } = minorResult;
+            mGain.gain.value = vol * 0.4;
+            minor.start();
+        }
         
         this.bgMusicInterval = setInterval(() => {}, 5000);
     }
@@ -474,6 +421,8 @@ class AudioManager {
     playSkillSound(skillType) {
         if (this.isMuted) return;
         this.resumeContext();
+        if (!this.ctx) return;
+        
         const vol = (this.sfxVolume / 100) * 0.4;
         
         const playTone = (freq, type, duration, startVol = vol, delay = 0) => {
@@ -496,35 +445,42 @@ class AudioManager {
                 playTone(80, 'square', 1.2, vol * 0.8, 0.3);
                 playTone(120, 'triangle', 0.8, vol * 0.5, 0.5);
                 break;
+                
             case 'spectre_infect':
                 playTone(180, 'sawtooth', 2, vol * 0.9);
                 playTone(181, 'sawtooth', 2, vol * 0.9);
                 playTone(90, 'square', 1.5, vol * 0.6, 0.5);
                 break;
+                
             case 'foreseer_vision':
                 playTone(600, 'sine', 0.5, vol * 0.7);
                 playTone(900, 'sine', 0.8, vol * 0.6, 0.2);
                 playTone(1200, 'sine', 1, vol * 0.4, 0.4);
                 break;
+                
             case 'foreseer_instant':
                 playTone(800, 'sine', 0.3, vol * 0.9);
                 playTone(1000, 'sine', 0.3, vol * 0.8, 0.1);
                 playTone(1200, 'sine', 0.4, vol * 0.6, 0.2);
                 break;
+                
             case 'guardian_shield':
                 playTone(500, 'sine', 0.3, vol * 0.8);
                 playTone(750, 'sine', 0.5, vol * 0.6, 0.1);
                 playTone(1000, 'sine', 0.6, vol * 0.4, 0.2);
                 break;
+                
             case 'guardian_extralife':
                 playTone(400, 'sine', 0.5, vol * 0.7);
                 playTone(600, 'sine', 0.7, vol * 0.8, 0.3);
                 playTone(800, 'sine', 0.8, vol * 0.9, 0.6);
                 break;
+                
             case 'protector_defend':
                 playTone(300, 'triangle', 0.4, vol * 0.9);
                 playTone(450, 'square', 0.5, vol * 0.6, 0.2);
                 break;
+                
             case 'chief_promote':
                 playTone(440, 'sine', 0.3, vol * 0.8);
                 playTone(554, 'sine', 0.4, vol * 0.7, 0.2);
@@ -537,6 +493,8 @@ class AudioManager {
     playSoundEffect(effectName) {
         if (this.isMuted) return;
         this.resumeContext();
+        if (!this.ctx) return;
+        
         const vol = (this.sfxVolume / 100) * 0.3;
         
         const quickTone = (freq, type, dur) => {

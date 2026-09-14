@@ -1,4 +1,4 @@
-// ============ NIGHT PHASE - CINEMATIC EFFECTS & COOLDOWN SYSTEM ============
+// ============ NIGHT PHASE - SPECTRE HAUNT & FORESEER ACCURACY ============
 
 class NightPhase {
     constructor(gameState, uiManager) {
@@ -13,16 +13,16 @@ class NightPhase {
         console.log(`Night ${this.gameState.round} begins...`);
         this.nightEnded = false;
         
-        // Reset night state
         this.nightActions = {};
         this.gameState.currentPhase = 'night';
         this.gameState.eliminatedTonight = [];
-        this.gameState.player.skillUsedThisRound = false;
         
-        // Process pending transformations
-        this.gameState.processPendingTransformations();
+        // Reset per-round skill usage for new night
+        this.gameState.onNightStart();
         
-        // Update UI
+        // Process haunt transformations from previous round
+        this.gameState.processHauntTransformations();
+        
         this.ui.updatePhaseIndicator('NIGHT 🌙');
         this.ui.updateRound(this.gameState.round);
         this.ui.showNightPhaseUI();
@@ -30,14 +30,15 @@ class NightPhase {
         this.ui.updateLobbyPlayers(this.gameState.players);
         this.ui.showNightActionButtons();
         
-        // Start timer
         this.startNightTimer();
         
-        // AI actions
+        // AI actions - only if AI players exist and can act
         await this.collectAIActions();
         
-        // Villager message
-        if (this.gameState.player.role === 'villager') {
+        // Villager/dead player message
+        if (!this.gameState.player.isAlive) {
+            console.log('You are dead. Observing...');
+        } else if (this.gameState.player.role === 'villager') {
             console.log('You are a villager. Waiting for night to end...');
         }
     }
@@ -69,12 +70,21 @@ class NightPhase {
     }
 
     async collectAIActions() {
+        // Only AI players who can act
         const aiPlayersData = this.gameState.players.filter(p => 
-            p.id !== this.gameState.player.id && p.isAlive && p.isAI
+            p.id !== this.gameState.player.id && p.isAI && this.canAIAct(p)
         );
+        
+        if (aiPlayersData.length === 0) {
+            console.log('No AI players can act this night');
+            return;
+        }
+        
+        console.log(`AI players acting: ${aiPlayersData.map(p => `${p.name}(${p.role})`).join(', ')}`);
         
         this.aiPlayers = aiPlayersData.map(p => new AIPlayer(p, this.gameState));
         
+        // Small delay for realism
         await this.sleep(1000 + Math.random() * 2000);
         
         for (const ai of this.aiPlayers) {
@@ -82,99 +92,130 @@ class NightPhase {
             
             const action = ai.decideNightAction();
             if (action) {
+                console.log(`AI ${ai.data.name} (${ai.data.role}) performs ${action.action} on ${this.getPlayerName(action.target)}`);
                 this.submitNightAction(ai.data.id, action);
+            } else {
+                console.log(`AI ${ai.data.name} (${ai.data.role}) has no valid action (cooldown or dead)`);
             }
+        }
+    }
+
+    canAIAct(player) {
+        // Dead players - only Spectre and Guardian Angel can act
+        if (!player.isAlive) {
+            return player.role === 'spectre' || player.role === 'guardian_angel';
+        }
+        
+        // Alive players - all except villager can potentially act
+        if (player.role === 'villager') return false;
+        
+        // Check cooldowns
+        switch(player.role) {
+            case 'ghost': return this.gameState.canGhostAct(player.id);
+            case 'spectre': return this.gameState.canSpectreAct();
+            case 'foreseer': return this.gameState.canForeseerInvestigate(player.id) || this.gameState.canForeseerInstantPredict(player.id);
+            case 'guardian_angel': return this.gameState.canGuardianAngelShield() || this.gameState.canGuardianAngelExtraLife();
+            case 'protector': return this.gameState.canProtectorAct(player.id);
+            case 'village_chief': return this.gameState.canVillageChiefPromote();
+            default: return false;
         }
     }
 
     submitNightAction(playerId, action) {
         if (this.nightEnded) return;
         
-        // Check cooldowns before accepting action
         const player = this.gameState.getPlayerById(playerId);
-        if (!player || !player.isAlive) return;
+        if (!player) return;
         
-        let canAct = true;
-        let cooldownMessage = '';
-        const isId = langManager.currentLanguage === 'id';
+        // Check if player can act
+        let canAct = false;
         
         switch(action.action) {
             case 'kill':
-                if (!this.gameState.canGhostAct(playerId)) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Ghost dalam cooldown!' : 'Ghost is on cooldown!';
-                }
+                canAct = this.gameState.canGhostAct(playerId);
                 break;
             case 'infect':
-                if (!this.gameState.canSpectreAct()) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Spectre dalam cooldown!' : 'Spectre is on cooldown!';
-                }
+                // Old infect is now "kill" via haunt (spectre)
+                canAct = this.gameState.canSpectreAct();
                 break;
             case 'investigate':
-                if (!this.gameState.canForeseerInvestigate(playerId)) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Foreseer dalam cooldown!' : 'Foreseer is on cooldown!';
-                }
+                canAct = this.gameState.canForeseerInvestigate(playerId);
                 break;
             case 'instant_predict':
-                if (!this.gameState.canForeseerInstantPredict(playerId)) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Instant Predict tidak tersedia atau sudah digunakan!' : 'Instant Predict not available or already used!';
-                }
+                canAct = this.gameState.canForeseerInstantPredict(playerId);
                 break;
             case 'protect':
-                if (!this.gameState.canProtectorAct(playerId)) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Protector dalam cooldown!' : 'Protector is on cooldown!';
+                canAct = this.gameState.canProtectorAct(playerId);
+                break;
+            case 'bless':
+                if (action.blessType === 'shield') {
+                    canAct = this.gameState.canGuardianAngelShield();
+                } else {
+                    canAct = this.gameState.canGuardianAngelExtraLife();
                 }
                 break;
             case 'promote':
-                if (!this.gameState.canVillageChiefPromote()) {
-                    canAct = false;
-                    cooldownMessage = isId ? 'Promosi sudah mencapai batas maksimum!' : 'Maximum promotions reached!';
-                }
+                canAct = this.gameState.canVillageChiefPromote();
                 break;
         }
         
         if (!canAct) {
+            console.log(`${player.name} cannot act - cooldown or dead`);
             if (playerId === this.gameState.player.id) {
-                this.ui.showActionFeedback(cooldownMessage);
+                const isId = langManager.currentLanguage === 'id';
+                this.ui.showActionFeedback(isId ? 'Tidak bisa melakukan aksi! (Cooldown/Sudah mati)' : 'Cannot perform action! (Cooldown/Dead)');
             }
             return;
         }
         
         this.nightActions[playerId] = action;
-        console.log(`${this.getPlayerName(playerId)} performs ${action.action} on ${this.getPlayerName(action.target)}`);
         
-        // Set cooldowns after accepting action
+        // Mark skill as used with proper cooldowns
         switch(action.action) {
             case 'kill':
-                this.gameState.setGhostCooldown(playerId);
+                // Check if this is Spectre or Ghost
+                if (player.role === 'spectre') {
+                    // Spectre haunt - target transforms after 1 round
+                    this.gameState.hauntPlayer(playerId, action.target);
+                    this.gameState.markSpectreUsed();
+                    this.gameState.addContribution(playerId, 'haunt', 35);
+                } else {
+                    // Ghost kill - immediate
+                    this.gameState.markSkillUsed(playerId, 1);
+                }
                 break;
             case 'infect':
-                this.gameState.setSpectreCooldown();
+                // Legacy - treat as spectre haunt
+                this.gameState.hauntPlayer(playerId, action.target);
+                this.gameState.markSpectreUsed();
+                this.gameState.addContribution(playerId, 'haunt', 35);
                 break;
             case 'investigate':
-                this.gameState.setForeseerCooldown(playerId);
+                this.gameState.markSkillUsed(playerId, 1);
+                break;
+            case 'instant_predict':
+                player.instantPredictUsed = true;
                 break;
             case 'protect':
-                this.gameState.setProtectorCooldown(playerId);
+                this.gameState.markSkillUsed(playerId, 1);
                 break;
             case 'bless':
                 if (action.blessType === 'shield') {
-                    this.gameState.setGuardianAngelShieldCooldown();
+                    this.gameState.markGuardianShieldUsed();
                 } else {
-                    this.gameState.setGuardianAngelExtraLifeCooldown();
+                    this.gameState.markGuardianExtraLifeUsed();
                 }
+                break;
+            case 'promote':
+                this.gameState.markVillageChiefPromotion();
                 break;
         }
         
+        console.log(`${player.name} (${player.role}) performs ${action.action}`);
+        
         if (playerId === this.gameState.player.id) {
-            this.gameState.player.skillUsedThisRound = true;
-            this.ui.showActionFeedback(
-                isId ? `Aksi dikirim: ${action.action.toUpperCase()}` : `Action submitted: ${action.action.toUpperCase()}`
-            );
+            const isId = langManager.currentLanguage === 'id';
+            this.ui.showActionFeedback(isId ? `Aksi dikirim: ${action.action}` : `Action submitted: ${action.action}`);
         }
     }
 
@@ -182,23 +223,23 @@ class NightPhase {
         console.log('Processing night actions...');
         
         const kills = [];
-        const infections = [];
         const protections = [];
         const investigations = [];
-        const instantPredicts = [];
-        const promotions = [];
         
-        // Collect all actions
         for (const [playerId, action] of Object.entries(this.nightActions)) {
             const player = this.gameState.getPlayerById(playerId);
-            if (!player || !player.isAlive) continue;
+            if (!player) continue;
             
             switch(action.action) {
                 case 'kill':
-                    kills.push({ killer: player, targetId: action.target });
+                    // Ghost immediate kill
+                    if (player.role === 'ghost') {
+                        kills.push({ killer: player, targetId: action.target });
+                    }
+                    // Spectre haunt already processed in submitNightAction
                     break;
                 case 'infect':
-                    infections.push({ spectre: player, targetId: action.target });
+                    // Legacy - spectre haunt already processed
                     break;
                 case 'protect':
                     protections.push({ protector: player, targetId: action.target });
@@ -214,105 +255,54 @@ class NightPhase {
                     investigations.push({ foreseer: player, targetId: action.target });
                     break;
                 case 'instant_predict':
-                    instantPredicts.push({ foreseer: player, targetId: action.target });
+                    const target = this.gameState.getPlayerById(action.target);
+                    if (target && target.role === 'villager') {
+                        this.gameState.setForeseerIdentifiedVillager(action.target);
+                    }
+                    if (player.id === this.gameState.player.id) {
+                        await this.ui.showInstantPredictEffect(target);
+                    }
                     break;
                 case 'promote':
-                    promotions.push({ chief: player, targetId: action.target });
+                    this.promoteVillager(player, action.target);
                     break;
             }
         }
         
-        // Process in order with cinematic effects
-        
-        // 1. Instant Predicts (100% accurate)
-        for (const pred of instantPredicts) {
-            if (pred.foreseer.id === this.gameState.player.id) {
-                await this.ui.showInstantPredictEffect(
-                    this.gameState.getPlayerById(pred.targetId)
-                );
-            }
-            const target = this.gameState.getPlayerById(pred.targetId);
-            if (target && target.role === 'villager') {
-                this.gameState.setForeseerIdentifiedVillager(pred.targetId);
-            }
-            const foreseerPlayer = this.gameState.getPlayerById(pred.foreseer.id);
-            if (foreseerPlayer) {
-                foreseerPlayer.instantPredictUsed = true;
-            }
-            this.gameState.addContribution(pred.foreseer.id, 'instant_predict', 25);
-        }
-        
-        // 2. Promotions
-        for (const prom of promotions) {
-            this.promoteVillager(prom.chief, prom.targetId);
-        }
-        
-        // 3. Investigations (70% accurate)
+        // Process investigations - using new accuracy logic
         for (const inv of investigations) {
-            const isEvil = this.determineInvestigationResult(inv.targetId);
+            const isEvil = this.gameState.determineInvestigationResult(inv.targetId);
             
             if (inv.foreseer.id === this.gameState.player.id) {
                 await this.ui.showProphetVision(
-                    this.gameState.getPlayerById(inv.targetId),
-                    isEvil
+                    this.gameState.getPlayerById(inv.targetId), isEvil
                 );
             }
             
-            // Update AI knowledge
             const aiPlayer = this.aiPlayers.find(a => a.data.id === inv.foreseer.id);
             if (aiPlayer) {
-                aiPlayer.updateKnowledge({
-                    type: 'investigation_result',
-                    targetId: inv.targetId,
-                    isEvil: isEvil
-                });
+                aiPlayer.updateKnowledge({ type: 'investigation_result', targetId: inv.targetId, isEvil });
             }
             
             this.gameState.addContribution(inv.foreseer.id, 'investigation', 15);
         }
         
-        // 4. Process kills vs protections
+        // Process kills vs protections
         this.processKillsAndProtections(kills, protections);
         
-        // 5. Process infections
-        this.processInfections(infections);
-        
-        // Show night results
         this.showNightResults();
         
-        // Clean up night effects
-        setTimeout(() => {
-            this.ui.removeAllOverlays();
-        }, 1000);
+        setTimeout(() => this.ui.removeAllOverlays(), 1000);
         
-        // Check game end
         if (this.gameState.checkGameEnd()) {
-            setTimeout(() => {
-                this.ui.showGameResult();
-            }, 3000);
+            setTimeout(() => this.ui.showGameResult(), 3000);
             return;
         }
         
-        // Move to discussion
         setTimeout(() => {
             this.gameState.switchPhase();
-            if (window.discussionPhase) {
-                window.discussionPhase.startDiscussion();
-            }
+            if (window.discussionPhase) window.discussionPhase.startDiscussion();
         }, 3000);
-    }
-
-    determineInvestigationResult(targetId) {
-        const target = this.gameState.getPlayerById(targetId);
-        if (!target) return false;
-        
-        let isEvil = ['ghost', 'spectre'].includes(target.role);
-        
-        // 30% false positive, 20% false negative
-        if (!isEvil && Math.random() < 0.3) isEvil = true;
-        if (isEvil && Math.random() < 0.2) isEvil = false;
-        
-        return isEvil;
     }
 
     processKillsAndProtections(kills, protections) {
@@ -329,65 +319,28 @@ class NightPhase {
             const target = this.gameState.getPlayerById(kill.targetId);
             if (!target || !target.isAlive) continue;
             
-            // Check extra life
             if (target.extraLife) {
-                console.log(`${target.name} had an extra life!`);
+                console.log(`${target.name} had extra life!`);
                 target.extraLife = false;
-                this.ui.showActionFeedback(
-                    langManager.currentLanguage === 'id' ? 
-                    `${target.name} diselamatkan oleh nyawa tambahan!` : 
-                    `${target.name} saved by extra life!`
-                );
                 continue;
             }
             
-            // Check protection
             if (protectedPlayers.has(kill.targetId)) {
-                console.log(`${target.name} was protected from ${kill.killer.name}'s attack!`);
+                console.log(`${target.name} was protected!`);
                 target.isProtected = false;
                 target.protectionType = null;
                 continue;
             }
             
-            // Kill the target
             target.isAlive = false;
             this.gameState.eliminatedTonight.push(target);
             this.gameState.addContribution(kill.killer.id, 'kill', 30);
-            console.log(`${target.name} was killed by ${kill.killer.name}!`);
-            
-            // Cinematic effect for player
-            if (kill.killer.id === this.gameState.player.id || 
-                kill.targetId === this.gameState.player.id) {
-                this.ui.showCinematicKillEffect(target);
-            }
+            console.log(`${target.name} was killed!`);
         }
         
-        // Update UI
         this.gameState.eliminatedTonight.forEach(player => {
             this.ui.updatePlayerStatus(player.id, false);
         });
-    }
-
-    processInfections(infections) {
-        for (const infection of infections) {
-            if (!this.gameState.canSpectreAct()) continue;
-            
-            const target = this.gameState.getPlayerById(infection.targetId);
-            if (!target || !target.isAlive || target.isInfected) continue;
-            
-            target.isInfected = true;
-            target.infectedBy = infection.spectre.id;
-            target.infectedRound = this.gameState.round;
-            
-            this.gameState.setSpectreCooldown();
-            this.gameState.addContribution(infection.spectre.id, 'infection', 35);
-            
-            console.log(`${target.name} was infected by ${infection.spectre.name}!`);
-            
-            if (target.id === this.gameState.player.id) {
-                this.ui.showCinematicInfectEffect();
-            }
-        }
     }
 
     promoteVillager(chief, targetId) {
@@ -398,24 +351,15 @@ class NightPhase {
         
         target.role = 'protector';
         target.promotedBy = chief.id;
-        this.gameState.useVillageChiefPromotion();
         this.gameState.addContribution(chief.id, 'promotion', 40);
         
-        console.log(`${target.name} was promoted from Villager to Protector!`);
-        
-        if (chief.id === this.gameState.player.id || target.id === this.gameState.player.id) {
-            this.ui.showCinematicPromoteEffect(target);
-        }
-        
-        // Clear foreseer identified if this was the identified villager
         if (this.gameState.getForeseerIdentifiedVillager() === targetId) {
             this.gameState.clearForeseerIdentified();
-            // Bonus MVP for synergy
             const foreseer = this.gameState.getForeseer();
-            if (foreseer) {
-                this.gameState.addContribution(foreseer.id, 'synergy_promotion', 20);
-            }
+            if (foreseer) this.gameState.addContribution(foreseer.id, 'synergy', 20);
         }
+        
+        console.log(`${target.name} promoted to Protector!`);
     }
 
     grantExtraLife(targetId, angel) {
@@ -423,7 +367,6 @@ class NightPhase {
         if (target) {
             target.extraLife = true;
             this.gameState.addContribution(angel.id, 'extra_life', 25);
-            console.log(`${target.name} received an extra life!`);
         }
     }
 
@@ -433,17 +376,24 @@ class NightPhase {
         
         if (this.gameState.eliminatedTonight.length > 0) {
             for (const eliminated of this.gameState.eliminatedTonight) {
-                results.push(
-                    isId ? 
+                results.push(isId ? 
                     `${eliminated.name} ditemukan tewas pagi ini.` : 
                     `${eliminated.name} was found dead this morning.`
                 );
             }
         } else {
-            results.push(
-                isId ? 
+            results.push(isId ? 
                 'Malam berlalu dengan damai. Semua selamat.' : 
                 'The night passed peacefully. Everyone survived.'
+            );
+        }
+        
+        // Add warning about haunted players
+        const hauntedPlayers = this.gameState.players.filter(p => p.isAlive && p.isHaunted);
+        if (hauntedPlayers.length > 0 && this.gameState.player.role === 'foreseer') {
+            results.push(isId ? 
+                'Kamu merasakan aura kegelapan yang kuat malam ini...' : 
+                'You sense a strong dark aura tonight...'
             );
         }
         

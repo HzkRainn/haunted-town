@@ -1,10 +1,11 @@
-// ============ VOTING PHASE - MVP TRACKING ============
+// ============ VOTING PHASE - DOMINANT SKIP VOTE ============
 
 class VotingPhase {
     constructor(gameState, uiManager) {
         this.gameState = gameState;
         this.ui = uiManager;
         this.votes = {};
+        this.skipVotes = 0; // Track skip votes
         this.votingComplete = false;
         this.playerVoted = false;
     }
@@ -14,8 +15,8 @@ class VotingPhase {
         this.votingComplete = false;
         this.playerVoted = false;
         
-        // Reset votes
         this.votes = {};
+        this.skipVotes = 0;
         this.gameState.players.forEach(p => {
             if (p.isAlive) {
                 p.hasVoted = false;
@@ -25,7 +26,6 @@ class VotingPhase {
         
         this.gameState.currentPhase = 'voting';
         
-        // Update UI
         this.ui.updatePhaseIndicator('VOTING 🗳️');
         this.ui.updateRound(this.gameState.round);
         this.ui.showVotingUI();
@@ -35,13 +35,20 @@ class VotingPhase {
         this.gameState.timeRemaining = this.gameState.votingTime;
         this.ui.updateTimer(this.gameState.timeRemaining);
         
-        // Start timer
+        // If player is dead, auto-skip their vote
+        if (!this.gameState.player.isAlive) {
+            this.playerVoted = true;
+            this.skipVotes++;
+            console.log('Player is dead - auto skipping vote');
+            setTimeout(() => {
+                const isId = langManager.currentLanguage === 'id';
+                this.ui.showActionFeedback(isId ? '💀 Kamu sudah mati, tidak bisa voting.' : '💀 You are dead, cannot vote.');
+            }, 1000);
+        }
+        
         this.startVotingTimer();
         
-        // AI votes
-        setTimeout(() => {
-            this.aiVote();
-        }, 2000 + Math.random() * 3000);
+        setTimeout(() => this.aiVote(), 2000 + Math.random() * 3000);
     }
 
     startVotingTimer() {
@@ -58,10 +65,7 @@ class VotingPhase {
             if (this.gameState.timeRemaining <= 0) {
                 clearInterval(this.gameState.timer);
                 this.gameState.timer = null;
-                
-                if (!this.votingComplete) {
-                    this.processVotingResults();
-                }
+                if (!this.votingComplete) this.processVotingResults();
             }
         }, 1000);
     }
@@ -82,7 +86,7 @@ class VotingPhase {
             if (voteTarget) {
                 this.castVote(player.id, voteTarget.id);
             } else {
-                this.castVote(player.id, null);
+                this.castVote(player.id, null); // Skip vote
             }
             
             if (this.checkAllVoted()) {
@@ -110,6 +114,9 @@ class VotingPhase {
             }
             this.votes[targetId].count++;
             this.votes[targetId].voters.push(voterId);
+        } else {
+            // Skip vote
+            this.skipVotes++;
         }
         
         this.ui.updateVoteCounts(this.votes);
@@ -117,18 +124,24 @@ class VotingPhase {
     }
 
     playerVote(targetId) {
+        // STRICT DEAD CHECK
+        if (!this.gameState.player.isAlive) {
+            const isId = langManager.currentLanguage === 'id';
+            this.ui.showActionFeedback(isId ? '💀 Kamu sudah mati, tidak bisa voting!' : '💀 You are dead, cannot vote!');
+            return;
+        }
         if (this.votingComplete || this.playerVoted) return;
         
         this.playerVoted = true;
-        this.castVote(this.gameState.player.id, targetId);
         
-        if (targetId) {
-            const target = this.gameState.getPlayerById(targetId);
-            this.ui.showActionFeedback(
-                langManager.currentLanguage === 'id' ? 
-                `Kamu memvoting ${target.name}` : 
-                `You voted for ${target.name}`
-            );
+        if (targetId === null) {
+            // Player chose to skip
+            this.skipVotes++;
+            this.gameState.player.hasVoted = true;
+            this.gameState.player.voteTarget = null;
+            this.ui.showSkipConfirmation();
+        } else {
+            this.castVote(this.gameState.player.id, targetId);
         }
         
         if (this.checkAllVoted()) {
@@ -147,6 +160,10 @@ class VotingPhase {
         this.votingComplete = true;
         
         console.log('Processing voting results...');
+        console.log(`Skip votes: ${this.skipVotes}, Player votes:`, this.votes);
+        
+        // Count total alive players who voted
+        const totalVoters = this.gameState.getAlivePlayers().length;
         
         let maxVotes = 0;
         let eliminatedPlayers = [];
@@ -160,28 +177,64 @@ class VotingPhase {
             }
         }
         
-        // Track correct votes for MVP
+        // DOMINANT SKIP LOGIC: If skip votes > max player votes, skip wins
+        if (this.skipVotes > maxVotes) {
+            const isId = langManager.currentLanguage === 'id';
+            this.ui.showVoteResult(
+                isId ? 'Mayoritas memilih skip! Tidak ada yang dieliminasi.' : 'Majority chose to skip! No one was eliminated.',
+                false
+            );
+            this.ui.updateLobbyPlayers(this.gameState.players);
+            
+            if (this.gameState.checkGameEnd()) {
+                setTimeout(() => this.ui.showGameResult(), 4000);
+                return;
+            }
+            
+            setTimeout(() => {
+                this.gameState.switchPhase();
+                this.gameState.eliminatedTonight = [];
+                if (window.nightPhase) window.nightPhase.startNight();
+            }, 4000);
+            return;
+        }
+        
+        // If skip votes equal to max votes, also skip (tie with skip)
+        if (this.skipVotes === maxVotes && maxVotes > 0) {
+            const isId = langManager.currentLanguage === 'id';
+            this.ui.showVoteResult(
+                isId ? 'Voting seimbang dengan skip! Tidak ada yang dieliminasi.' : 'Vote tied with skip! No one was eliminated.',
+                false
+            );
+            this.ui.updateLobbyPlayers(this.gameState.players);
+            
+            if (this.gameState.checkGameEnd()) {
+                setTimeout(() => this.ui.showGameResult(), 4000);
+                return;
+            }
+            
+            setTimeout(() => {
+                this.gameState.switchPhase();
+                this.gameState.eliminatedTonight = [];
+                if (window.nightPhase) window.nightPhase.startNight();
+            }, 4000);
+            return;
+        }
+        
+        // MVP tracking for correct votes
         if (eliminatedPlayers.length === 1 && maxVotes > 0) {
             const eliminated = this.gameState.getPlayerById(eliminatedPlayers[0]);
             const isEvil = ['ghost', 'spectre'].includes(eliminated?.role);
             
-            // Track who voted correctly
             for (const [playerId, voteData] of Object.entries(this.votes)) {
                 if (voteData.voters) {
                     voteData.voters.forEach(voterId => {
                         const voter = this.gameState.getPlayerById(voterId);
                         if (voter && voter.isAlive) {
-                            if (isEvil && ['villager', 'foreseer', 'guardian_angel', 'protector', 'village_chief'].includes(voter.role)) {
-                                // Good player voted for evil - CORRECT
+                            const voterIsGood = ['villager', 'foreseer', 'guardian_angel', 'protector', 'village_chief'].includes(voter.role);
+                            if ((voterIsGood && isEvil) || (!voterIsGood && !isEvil)) {
                                 this.gameState.addContribution(voterId, 'correct_vote', 25);
-                            } else if (!isEvil && ['ghost', 'spectre'].includes(voter.role)) {
-                                // Evil player voted for good - CORRECT for evil
-                                this.gameState.addContribution(voterId, 'correct_vote', 25);
-                            } else if (isEvil && ['ghost', 'spectre'].includes(voter.role)) {
-                                // Evil voted for evil - WRONG
-                                this.gameState.addContribution(voterId, 'wrong_vote', -10);
-                            } else if (!isEvil && ['villager', 'foreseer', 'guardian_angel', 'protector', 'village_chief'].includes(voter.role)) {
-                                // Good voted for good - WRONG
+                            } else {
                                 this.gameState.addContribution(voterId, 'wrong_vote', -10);
                             }
                         }
@@ -197,26 +250,22 @@ class VotingPhase {
             if (eliminated) {
                 if (eliminated.extraLife) {
                     eliminated.extraLife = false;
+                    const isId = langManager.currentLanguage === 'id';
                     this.ui.showVoteResult(
-                        langManager.currentLanguage === 'id' ?
-                        `${eliminated.name} memiliki nyawa tambahan dan selamat!` :
-                        `${eliminated.name} had an extra life and survived!`,
+                        isId ? `${eliminated.name} memiliki nyawa tambahan dan selamat!` : `${eliminated.name} had an extra life and survived!`,
                         false
                     );
                 } else {
                     eliminated.isAlive = false;
+                    const isId = langManager.currentLanguage === 'id';
                     this.ui.showVoteResult(
-                        langManager.currentLanguage === 'id' ?
-                        `${eliminated.name} dieliminasi oleh voting kota!` :
-                        `${eliminated.name} was eliminated by the town's vote!`,
+                        isId ? `${eliminated.name} dieliminasi oleh voting kota!` : `${eliminated.name} was eliminated!`,
                         true
                     );
                     
                     setTimeout(() => this.ui.revealRole(eliminated), 1000);
                     
-                    // Bonus for being eliminated if evil
                     if (['ghost', 'spectre'].includes(eliminated.role)) {
-                        // Find who voted for them and give bonus
                         const voteData = this.votes[eliminated.id];
                         if (voteData && voteData.voters) {
                             voteData.voters.forEach(voterId => {
@@ -230,17 +279,15 @@ class VotingPhase {
                 }
             }
         } else if (eliminatedPlayers.length > 1) {
+            const isId = langManager.currentLanguage === 'id';
             this.ui.showVoteResult(
-                langManager.currentLanguage === 'id' ?
-                'Voting seri! Tidak ada yang dieliminasi.' :
-                'The vote was tied! No one was eliminated.',
+                isId ? 'Voting seri! Tidak ada yang dieliminasi.' : 'The vote was tied! No one was eliminated.',
                 false
             );
         } else {
+            const isId = langManager.currentLanguage === 'id';
             this.ui.showVoteResult(
-                langManager.currentLanguage === 'id' ?
-                'Suara tidak cukup. Tidak ada yang dieliminasi.' :
-                'Not enough votes. No one was eliminated.',
+                isId ? 'Suara tidak cukup. Tidak ada yang dieliminasi.' : 'Not enough votes. No one was eliminated.',
                 false
             );
         }

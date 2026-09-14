@@ -1,39 +1,37 @@
-// ============ ENHANCED UI - CINEMATIC EFFECTS & MVP SYSTEM ============
+// ============ ENHANCED UI - AVATAR FIX, SELECTION GLOW & COMPLETE ============
 
 class UIManager {
     constructor() {
-        this.screens = {
-            profile: document.getElementById('profile-screen'),
-            menu: document.getElementById('menu-screen'),
-            options: document.getElementById('options-screen'),
-            playerSelect: document.getElementById('player-select-screen'),
-            story: document.getElementById('story-screen'),
-            lobby: document.getElementById('lobby-screen'),
-            result: document.getElementById('result-screen')
-        };
+        this.screens = {};
         this.activeEffects = [];
         
-        // Remote avatar URLs
+        // Remote avatar URLs - FIXED DiceBear 9.x (12 options)
         this.avatarUrls = {
-            '🧑': 'https://api.dicebear.com/7.x/avataaars/svg?seed=male1&backgroundColor=b6e3f4',
-            '👩': 'https://api.dicebear.com/7.x/avataaars/svg?seed=female1&backgroundColor=d1d4f9',
-            '🧔': 'https://api.dicebear.com/7.x/avataaars/svg?seed=male2&backgroundColor=c0aede',
-            '👱': 'https://api.dicebear.com/7.x/avataaars/svg?seed=female2&backgroundColor=ffd5dc',
-            '👴': 'https://api.dicebear.com/7.x/avataaars/svg?seed=elder1&backgroundColor=ffdfbf',
-            '👵': 'https://api.dicebear.com/7.x/avataaars/svg?seed=elder2&backgroundColor=e8e1d5'
+            '🧑': 'https://api.dicebear.com/9.x/avataaars/svg?seed=male1&backgroundColor=b6e3f4',
+            '👩': 'https://api.dicebear.com/9.x/avataaars/svg?seed=female1&backgroundColor=d1d4f9',
+            '🧔': 'https://api.dicebear.com/9.x/avataaars/svg?seed=male2&backgroundColor=c0aede',
+            '👱': 'https://api.dicebear.com/9.x/avataaars/svg?seed=female2&backgroundColor=ffd5dc',
+            '👴': 'https://api.dicebear.com/9.x/avataaars/svg?seed=elder1&backgroundColor=ffdfbf',
+            '👵': 'https://api.dicebear.com/9.x/avataaars/svg?seed=elder2&backgroundColor=e8e1d5',
+            '🧙': 'https://api.dicebear.com/9.x/avataaars/svg?seed=wizard&backgroundColor=d4c5f9',
+            '🧛': 'https://api.dicebear.com/9.x/avataaars/svg?seed=vampire&backgroundColor=c0a0a0',
+            '🧝': 'https://api.dicebear.com/9.x/avataaars/svg?seed=elf&backgroundColor=c0d4a0',
+            '🧟': 'https://api.dicebear.com/9.x/avataaars/svg?seed=zombie&backgroundColor=a0c0a0',
+            '👮': 'https://api.dicebear.com/9.x/avataaars/svg?seed=officer&backgroundColor=a0a0d4',
+            '👷': 'https://api.dicebear.com/9.x/avataaars/svg?seed=worker&backgroundColor=d4a040'
         };
         
         this.aiAvatarUrls = [
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai1&backgroundColor=b6e3f4',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai2&backgroundColor=d1d4f9',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai3&backgroundColor=c0aede',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai4&backgroundColor=ffd5dc',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai5&backgroundColor=ffdfbf',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai6&backgroundColor=c0aede',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai7&backgroundColor=b6e3f4',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai8&backgroundColor=ffd5dc',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai9&backgroundColor=e8e1d5',
-            'https://api.dicebear.com/7.x/avataaars/svg?seed=ai10&backgroundColor=d1d4f9'
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai1&backgroundColor=b6e3f4',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai2&backgroundColor=d1d4f9',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai3&backgroundColor=c0aede',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai4&backgroundColor=ffd5dc',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai5&backgroundColor=ffdfbf',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai6&backgroundColor=c0aede',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai7&backgroundColor=b6e3f4',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai8&backgroundColor=ffd5dc',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai9&backgroundColor=e8e1d5',
+            'https://api.dicebear.com/9.x/avataaars/svg?seed=ai10&backgroundColor=d1d4f9'
         ];
     }
 
@@ -70,17 +68,25 @@ class UIManager {
         return nameInput ? nameInput.value.trim() : '';
     }
 
+    // ============ AVATAR URL ============
     getAvatarUrl(player) {
+        if (!player) return null;
+        
+        // AI player with avatarIndex
         if (player.isAI && player.avatarIndex !== undefined) {
             return this.aiAvatarUrls[player.avatarIndex] || this.aiAvatarUrls[0];
         }
+        
+        // Player with mapped avatar
         if (player.avatar && this.avatarUrls[player.avatar]) {
             return this.avatarUrls[player.avatar];
         }
-        return `https://api.dicebear.com/7.x/avataaars/svg?seed=${player.name || 'default'}&backgroundColor=b6e3f4`;
+        
+        // Generate from name
+        return `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(player.name || 'default')}&backgroundColor=b6e3f4`;
     }
 
-    // ============ LOBBY ============
+    // ============ LOBBY PLAYERS - AVATAR IMAGES ONLY ============
     updateLobbyPlayers(players) {
         const lobbyContainer = document.getElementById('lobby-players');
         if (!lobbyContainer) return;
@@ -100,7 +106,9 @@ class UIManager {
             
             if (player.isProtected) playerSlot.classList.add('protected');
             
+            // Use avatar image - NEVER show role image
             const avatarUrl = this.getAvatarUrl(player);
+            
             const avatarHtml = avatarUrl 
                 ? `<img src="${avatarUrl}" alt="${player.name}" class="player-avatar-img" 
                     onerror="this.parentElement.innerHTML='<span style=font-size:55px;>${player.avatar || '👤'}</span>'">`
@@ -192,49 +200,71 @@ class UIManager {
     updateNightAbilityText(roleAbility) {
         const isId = langManager.currentLanguage === 'id';
         const role = gameState.player.role;
+        const playerId = gameState.player.id;
+        
+        if (!gameState.player.isAlive) {
+            roleAbility.textContent = isId ? 'Kamu sudah mati.' : 'You are dead.';
+            return;
+        }
         
         switch(role) {
             case 'ghost':
-                if (gameState.canGhostAct(gameState.player.id)) {
+                if (gameState.canGhostAct(playerId)) {
                     roleAbility.textContent = isId ? 'Pilih pemain untuk dihantui malam ini' : 'Choose a player to haunt tonight';
                 } else {
-                    roleAbility.textContent = isId ? 'Cooldown: 1 ronde' : 'Cooldown: 1 round';
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
+                    roleAbility.textContent = (isId ? `Cooldown: ${cd} ronde` : `Cooldown: ${cd} round(s)`) + (gameState.skillUsageThisRound[playerId] ? (isId ? ' (sudah digunakan)' : ' (already used)') : '');
                 }
                 break;
             case 'spectre':
-                if (gameState.spectreCooldown > 0) {
-                    roleAbility.textContent = isId ? `Cooldown: ${gameState.spectreCooldown} ronde` : `Cooldown: ${gameState.spectreCooldown} rounds`;
+                if (gameState.canSpectreAct()) {
+                    roleAbility.textContent = isId ? 'Pilih pemain untuk dihantui' : 'Choose a player to haunt';
                 } else {
-                    roleAbility.textContent = isId ? 'Pilih pemain untuk diinfeksi' : 'Choose a player to infect';
+                    roleAbility.textContent = isId ? `Cooldown: ${gameState.spectreCooldownRemaining} ronde` : `Cooldown: ${gameState.spectreCooldownRemaining} round(s)`;
                 }
                 break;
             case 'foreseer':
                 const parts = [];
-                if (gameState.canForeseerInvestigate(gameState.player.id)) {
+                if (gameState.canForeseerInvestigate(playerId)) {
                     parts.push(isId ? 'Selidiki (cooldown 1 ronde)' : 'Investigate (1 round cooldown)');
                 } else {
-                    parts.push(isId ? 'Investigasi cooldown' : 'Investigation on cooldown');
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
+                    parts.push(isId ? `Investigasi cooldown: ${cd} ronde` : `Investigation cooldown: ${cd} round(s)`);
                 }
-                if (gameState.canForeseerInstantPredict(gameState.player.id)) {
-                    parts.push(isId ? '| Instant Predict TERSEDIA' : '| Instant Predict AVAILABLE');
+                if (gameState.canForeseerInstantPredict(playerId)) {
+                    parts.push(isId ? '| Instant Predict TERSEDIA (1x)' : '| Instant Predict AVAILABLE (1x)');
                 }
                 roleAbility.textContent = parts.join(' ');
                 break;
             case 'guardian_angel':
-                roleAbility.textContent = isId ? 'Pilih: Perisai atau Nyawa Tambahan' : 'Choose: Shield or Extra Life';
+                const gaParts = [];
+                if (gameState.canGuardianAngelShield()) {
+                    gaParts.push(isId ? 'Perisai tersedia' : 'Shield available');
+                } else {
+                    gaParts.push(isId ? `Perisai CD: ${gameState.guardianAngelShieldCooldown}` : `Shield CD: ${gameState.guardianAngelShieldCooldown}`);
+                }
+                if (gameState.canGuardianAngelExtraLife()) {
+                    gaParts.push(isId ? '| Nyawa Tambahan tersedia' : '| Extra Life available');
+                } else {
+                    gaParts.push(isId ? `| Nyawa CD: ${gameState.guardianAngelExtraLifeCooldown}` : `| Life CD: ${gameState.guardianAngelExtraLifeCooldown}`);
+                }
+                roleAbility.textContent = gaParts.join(' ');
                 break;
             case 'protector':
-                if (gameState.canProtectorAct(gameState.player.id)) {
+                if (gameState.canProtectorAct(playerId)) {
                     roleAbility.textContent = isId ? 'Pilih pemain untuk dilindungi' : 'Choose a player to protect';
                 } else {
-                    roleAbility.textContent = isId ? 'Cooldown: 1 ronde' : 'Cooldown: 1 round';
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
+                    roleAbility.textContent = isId ? `Cooldown: ${cd} ronde` : `Cooldown: ${cd} round(s)`;
                 }
                 break;
             case 'village_chief':
                 if (gameState.canVillageChiefPromote()) {
-                    roleAbility.textContent = isId ? 'Pilih penduduk untuk dipromosikan' : 'Choose a villager to promote';
+                    roleAbility.textContent = isId ? 
+                        `Pilih penduduk untuk dipromosikan (${gameState.villageChiefPromotionsUsed}/${gameState.villageChiefMaxPromotions})` : 
+                        `Choose a villager to promote (${gameState.villageChiefPromotionsUsed}/${gameState.villageChiefMaxPromotions})`;
                 } else {
-                    roleAbility.textContent = isId ? 'Promosi sudah mencapai batas' : 'Maximum promotions reached';
+                    roleAbility.textContent = isId ? 'Promosi sudah mencapai batas maksimum' : 'Maximum promotions reached';
                 }
                 break;
             case 'villager':
@@ -256,7 +286,7 @@ class UIManager {
         const moonGlow = document.createElement('div');
         moonGlow.id = 'moon-glow';
         moonGlow.style.cssText = `
-            position: fixed; top: 20px; right: 40px; width: 100px; height: 100px;
+            position: fixed; top: 35px; right: 50px; width: 100px; height: 100px;
             background: radial-gradient(circle, rgba(200, 200, 255, 0.2) 0%, transparent 70%);
             border-radius: 50%; pointer-events: none; z-index: 998;
         `;
@@ -310,6 +340,17 @@ class UIManager {
         
         const isId = langManager.currentLanguage === 'id';
         
+        // Dead player message
+        if (!gameState.player.isAlive && role !== 'spectre' && role !== 'guardian_angel') {
+            actionButtons.innerHTML = `
+                <div class="night-waiting-message">
+                    <p>💀 ${isId ? 'Kamu sudah mati.' : 'You are dead.'}</p>
+                    <p style="font-size: 14px; color: var(--text-muted);">${isId ? 'Hanya bisa mengamati.' : 'You can only observe.'}</p>
+                </div>
+            `;
+            return;
+        }
+        
         if (role === 'villager') {
             actionButtons.innerHTML = `
                 <div class="night-waiting-message">
@@ -323,18 +364,17 @@ class UIManager {
         const buttonConfigs = this.getButtonConfigsForRole(role, isId);
         
         buttonConfigs.forEach(config => {
-            if (config.visible) {
-                const button = document.createElement('button');
-                button.className = 'action-btn';
-                button.innerHTML = config.text;
-                if (config.onClick) {
-                    button.addEventListener('click', config.onClick);
-                } else {
-                    button.disabled = true;
-                    button.style.opacity = '0.5';
-                }
-                actionButtons.appendChild(button);
+            const button = document.createElement('button');
+            button.className = 'action-btn';
+            button.innerHTML = config.text;
+            if (config.onClick) {
+                button.addEventListener('click', config.onClick);
+            } else {
+                button.disabled = true;
+                button.style.opacity = '0.5';
+                button.style.cursor = 'not-allowed';
             }
+            actionButtons.appendChild(button);
         });
         
         if (actionButtons.children.length === 0) {
@@ -348,109 +388,117 @@ class UIManager {
 
     getButtonConfigsForRole(role, isId) {
         const configs = [];
+        const playerId = gameState.player.id;
         
         switch(role) {
             case 'ghost':
+                const canGhost = gameState.canGhostAct(playerId);
                 configs.push({
-                    visible: gameState.canGhostAct(gameState.player.id),
+                    visible: true,
                     text: isId ? '👻 <span>Hantui Pemain</span>' : '👻 <span>Haunt a Player</span>',
-                    onClick: () => this.selectTargetForAction('kill')
+                    onClick: canGhost ? () => this.selectTargetForAction('kill') : null
                 });
-                if (!gameState.canGhostAct(gameState.player.id)) {
+                if (!canGhost) {
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
                     configs.push({
                         visible: true,
-                        text: isId ? 'Cooldown: 1 ronde' : 'Cooldown: 1 round',
+                        text: isId ? `⏳ Cooldown: ${cd} ronde` : `⏳ Cooldown: ${cd} round(s)`,
                         onClick: null
                     });
                 }
                 break;
                 
             case 'spectre':
+                const canSpectre = gameState.canSpectreAct();
                 configs.push({
-                    visible: gameState.canSpectreAct(),
-                    text: isId ? '💀 <span>Infeksi Pemain</span>' : '💀 <span>Infect a Player</span>',
-                    onClick: () => this.selectTargetForAction('infect')
+                    visible: true,
+                    text: isId ? '💀 <span>Hantui Pemain</span>' : '💀 <span>Haunt a Player</span>',
+                    onClick: canSpectre ? () => this.selectTargetForAction('haunt') : null
                 });
-                if (!gameState.canSpectreAct()) {
+                if (!canSpectre) {
                     configs.push({
                         visible: true,
-                        text: isId ? `Cooldown: ${gameState.spectreCooldown} ronde` : `Cooldown: ${gameState.spectreCooldown} rounds`,
+                        text: isId ? `⏳ Cooldown: ${gameState.spectreCooldownRemaining} ronde` : `⏳ Cooldown: ${gameState.spectreCooldownRemaining} round(s)`,
                         onClick: null
                     });
                 }
                 break;
                 
             case 'foreseer':
-                if (gameState.canForeseerInvestigate(gameState.player.id)) {
-                    configs.push({
-                        visible: true,
-                        text: isId ? '🔮 <span>Selidiki</span>' : '🔮 <span>Investigate</span>',
-                        onClick: () => this.selectTargetForAction('investigate')
-                    });
-                }
-                if (gameState.canForeseerInstantPredict(gameState.player.id)) {
+                const canInv = gameState.canForeseerInvestigate(playerId);
+                const canInstant = gameState.canForeseerInstantPredict(playerId);
+                configs.push({
+                    visible: true,
+                    text: isId ? '🔮 <span>Selidiki</span>' : '🔮 <span>Investigate</span>',
+                    onClick: canInv ? () => this.selectTargetForAction('investigate') : null
+                });
+                if (canInstant) {
                     configs.push({
                         visible: true,
                         text: isId ? '👁️ <span>Instant Predict (100% Akurat)</span>' : '👁️ <span>Instant Predict (100% Accurate)</span>',
                         onClick: () => this.selectTargetForAction('instant_predict')
                     });
                 }
-                if (!gameState.canForeseerInvestigate(gameState.player.id) && !gameState.canForeseerInstantPredict(gameState.player.id)) {
+                if (!canInv && !canInstant) {
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
                     configs.push({
                         visible: true,
-                        text: isId ? 'Cooldown: 1 ronde' : 'Cooldown: 1 round',
+                        text: isId ? `⏳ Cooldown: ${cd} ronde` : `⏳ Cooldown: ${cd} round(s)`,
                         onClick: null
                     });
                 }
                 break;
                 
             case 'guardian_angel':
-                const canShield = gameState.canGuardianAngelShield();
-                const canExtraLife = gameState.canGuardianAngelExtraLife();
+                const canSh = gameState.canGuardianAngelShield();
+                const canEx = gameState.canGuardianAngelExtraLife();
                 configs.push({
-                    visible: canShield,
+                    visible: true,
                     text: isId ? '🛡️ <span>Beri Perisai</span>' : '🛡️ <span>Grant Shield</span>',
-                    onClick: () => this.selectTargetForAction('shield')
+                    onClick: canSh ? () => this.selectTargetForAction('shield') : null
                 });
                 configs.push({
-                    visible: canExtraLife,
+                    visible: true,
                     text: isId ? '💖 <span>Nyawa Tambahan</span>' : '💖 <span>Extra Life</span>',
-                    onClick: () => this.selectTargetForAction('extraLife')
+                    onClick: canEx ? () => this.selectTargetForAction('extraLife') : null
                 });
-                if (!canShield && !canExtraLife) {
+                if (!canSh && !canEx) {
                     configs.push({
                         visible: true,
-                        text: isId ? 'Semua kemampuan cooldown' : 'All abilities on cooldown',
+                        text: isId ? '⏳ Semua kemampuan cooldown' : '⏳ All abilities on cooldown',
                         onClick: null
                     });
                 }
                 break;
                 
             case 'protector':
+                const canProt = gameState.canProtectorAct(playerId);
                 configs.push({
-                    visible: gameState.canProtectorAct(gameState.player.id),
+                    visible: true,
                     text: isId ? '🛡️ <span>Lindungi Pemain</span>' : '🛡️ <span>Protect a Player</span>',
-                    onClick: () => this.selectTargetForAction('protect')
+                    onClick: canProt ? () => this.selectTargetForAction('protect') : null
                 });
-                if (!gameState.canProtectorAct(gameState.player.id)) {
+                if (!canProt) {
+                    const cd = gameState.skillCooldownRemaining[playerId] || 0;
                     configs.push({
                         visible: true,
-                        text: isId ? 'Cooldown: 1 ronde' : 'Cooldown: 1 round',
+                        text: isId ? `⏳ Cooldown: ${cd} ronde` : `⏳ Cooldown: ${cd} round(s)`,
                         onClick: null
                     });
                 }
                 break;
                 
             case 'village_chief':
+                const canProm = gameState.canVillageChiefPromote();
                 configs.push({
-                    visible: gameState.canVillageChiefPromote(),
+                    visible: true,
                     text: isId ? '👑 <span>Promosikan Penduduk</span>' : '👑 <span>Promote a Villager</span>',
-                    onClick: () => this.selectTargetForAction('promote')
+                    onClick: canProm ? () => this.selectTargetForAction('promote') : null
                 });
-                if (!gameState.canVillageChiefPromote()) {
+                if (!canProm) {
                     configs.push({
                         visible: true,
-                        text: isId ? 'Promosi sudah mencapai batas' : 'Maximum promotions reached',
+                        text: isId ? '⏳ Promosi sudah mencapai batas' : '⏳ Maximum promotions reached',
                         onClick: null
                     });
                 }
@@ -460,10 +508,14 @@ class UIManager {
         return configs;
     }
 
+    // ============ TARGET SELECTION - FIXED GLOW ============
     selectTargetForAction(actionType) {
         const playerSlots = document.querySelectorAll('.player-slot.alive');
         const humanPlayer = gameState.player;
         const isId = langManager.currentLanguage === 'id';
+        
+        // Map 'haunt' to 'kill' for spectre
+        const mappedType = actionType === 'haunt' ? 'kill' : actionType;
         
         playerSlots.forEach(slot => {
             const playerId = slot.id.replace('player-', '');
@@ -480,23 +532,30 @@ class UIManager {
                 slot.style.cursor = 'pointer';
                 slot.style.position = 'relative';
                 
+                // PROPORTIONAL GLOW
                 const glow = document.createElement('div');
                 glow.className = 'selection-glow';
                 glow.style.cssText = `
-                    position: absolute; top: -3px; left: -3px; right: -3px; bottom: -3px;
-                    border: 2px solid rgba(201, 168, 76, 0.5); border-radius: 18px;
-                    animation: glow-pulse 2s infinite; pointer-events: none;
+                    position: absolute;
+                    top: 2px;
+                    left: 2px;
+                    right: 2px;
+                    bottom: 2px;
+                    border: 2px solid rgba(201, 168, 76, 0.6);
+                    border-radius: 12px;
+                    pointer-events: none;
+                    animation: selectionPulse 2s infinite;
+                    box-shadow: 0 0 8px rgba(201, 168, 76, 0.2);
                 `;
                 slot.appendChild(glow);
                 
                 slot.onclick = async () => {
-                    const action = this.createActionObject(actionType, playerId);
+                    const action = this.createActionObject(mappedType, playerId);
                     if (action && window.nightPhase) {
-                        // Trigger cinematic effect
-                        await this.triggerSkillEffect(actionType, player);
+                        await this.triggerSkillEffect(mappedType, player);
                         
                         window.nightPhase.submitNightAction(gameState.player.id, action);
-                        audioManager.playSkillSound(actionType === 'instant_predict' ? 'foreseer_instant' : this.getSkillSoundName(actionType));
+                        audioManager.playSkillSound(mappedType === 'instant_predict' ? 'foreseer_instant' : this.getSkillSoundName(mappedType));
                         this.resetPlayerSlots();
                         
                         const actionButtons = document.getElementById('action-buttons');
@@ -529,7 +588,7 @@ class UIManager {
     createActionObject(actionType, targetId) {
         const actionMap = {
             kill: { action: 'kill', target: targetId },
-            infect: { action: 'infect', target: targetId },
+            infect: { action: 'kill', target: targetId }, // Spectre now uses kill (haunt)
             investigate: { action: 'investigate', target: targetId },
             instant_predict: { action: 'instant_predict', target: targetId },
             shield: { action: 'bless', target: targetId, blessType: 'shield' },
@@ -540,11 +599,24 @@ class UIManager {
         return actionMap[actionType] || null;
     }
 
+    getSkillSoundName(actionType) {
+        const soundMap = {
+            kill: 'ghost_haunt',
+            haunt: 'spectre_infect',
+            investigate: 'foreseer_vision',
+            instant_predict: 'foreseer_instant',
+            shield: 'guardian_shield',
+            extraLife: 'guardian_extralife',
+            protect: 'protector_defend',
+            promote: 'chief_promote'
+        };
+        return soundMap[actionType] || null;
+    }
+
     // ============ CINEMATIC SKILL EFFECTS ============
     async triggerSkillEffect(actionType, target) {
         const effects = {
             kill: () => this.showGhostHauntEffect(target),
-            infect: () => this.showSpectreInfectEffect(target),
             investigate: () => this.showForeseerVisionEffect(target),
             instant_predict: () => this.showInstantPredictEffect(target),
             shield: () => this.showGuardianShieldEffect(target),
@@ -558,24 +630,9 @@ class UIManager {
         }
     }
 
-    getSkillSoundName(actionType) {
-        const soundMap = {
-            kill: 'ghost_haunt',
-            infect: 'spectre_infect',
-            investigate: 'foreseer_vision',
-            instant_predict: 'foreseer_instant',
-            shield: 'guardian_shield',
-            extraLife: 'guardian_extralife',
-            protect: 'protector_defend',
-            promote: 'chief_promote'
-        };
-        return soundMap[actionType] || null;
-    }
-
-    // ============ GHOST KILL - CLAW + SHAKE + RED ============
+    // GHOST/SPECTRE HAUNT EFFECT - Using role icon image, not emoji
     async showGhostHauntEffect(target) {
         return new Promise((resolve) => {
-            // Red blur overlay
             const redOverlay = document.createElement('div');
             redOverlay.style.cssText = `
                 position: fixed; top: 0; left: 0; width: 100%; height: 100%;
@@ -584,7 +641,6 @@ class UIManager {
             `;
             document.body.appendChild(redOverlay);
             
-            // Claw marks
             for (let i = 0; i < 3; i++) {
                 const claw = document.createElement('div');
                 claw.style.cssText = `
@@ -598,26 +654,39 @@ class UIManager {
                     animation-delay: ${i * 0.15}s;
                 `;
                 document.body.appendChild(claw);
-                
                 setTimeout(() => claw.remove(), 1000 + i * 150);
             }
             
-            // Screen shake
             document.body.style.animation = 'shake 0.5s ease-out';
             
-            // Ghost apparition
-            const ghostAppear = document.createElement('div');
-            ghostAppear.style.cssText = `
+            // Use GHOST ROLE ICON IMAGE - not emoji
+            const ghostIcon = document.createElement('img');
+            ghostIcon.src = ROLES.ghost.iconUrl || '';
+            ghostIcon.alt = 'Ghost';
+            ghostIcon.style.cssText = `
                 position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-                font-size: 150px; pointer-events: none; z-index: 2002;
-                animation: ghostFloat 1s ease-out forwards; opacity: 0.8;
+                width: 150px; height: 150px; object-fit: contain;
+                pointer-events: none; z-index: 2002;
+                animation: ghostPulse 1s ease-out forwards; opacity: 0.8;
+                filter: drop-shadow(0 0 20px rgba(200, 30, 30, 0.8));
             `;
-            ghostAppear.textContent = '👻';
-            document.body.appendChild(ghostAppear);
+            ghostIcon.onerror = function() {
+                this.remove();
+                const fallback = document.createElement('div');
+                fallback.textContent = '👻';
+                fallback.style.cssText = `
+                    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+                    font-size: 150px; pointer-events: none; z-index: 2002;
+                    animation: ghostFloat 1s ease-out forwards; opacity: 0.8;
+                `;
+                document.body.appendChild(fallback);
+                setTimeout(() => fallback.remove(), 1500);
+            };
+            document.body.appendChild(ghostIcon);
             
             setTimeout(() => {
                 redOverlay.remove();
-                ghostAppear.remove();
+                ghostIcon.remove();
                 document.body.style.animation = '';
                 resolve();
             }, 1500);
@@ -625,37 +694,7 @@ class UIManager {
     }
 
     async showSpectreInfectEffect(target) {
-        return new Promise((resolve) => {
-            const greenOverlay = document.createElement('div');
-            greenOverlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(0, 100, 0, 0.2); pointer-events: none; z-index: 2000;
-                animation: fadeIn 0.3s ease;
-            `;
-            document.body.appendChild(greenOverlay);
-            
-            // Infection tendrils
-            for (let i = 0; i < 5; i++) {
-                const tendril = document.createElement('div');
-                tendril.style.cssText = `
-                    position: fixed; top: 50%; left: 50%;
-                    width: 3px; height: ${50 + Math.random() * 100}px;
-                    background: linear-gradient(0deg, rgba(0, 255, 80, 0.8), transparent);
-                    pointer-events: none; z-index: 2001;
-                    transform-origin: bottom center;
-                    transform: translate(-50%, -100%) rotate(${i * 72}deg);
-                    animation: tendrilGrow 1.5s ease-out forwards;
-                    animation-delay: ${i * 0.2}s;
-                `;
-                document.body.appendChild(tendril);
-                setTimeout(() => tendril.remove(), 2000);
-            }
-            
-            setTimeout(() => {
-                greenOverlay.remove();
-                resolve();
-            }, 2000);
-        });
+        return this.showGhostHauntEffect(target);
     }
 
     async showForeseerVisionEffect(target) {
@@ -744,13 +783,8 @@ class UIManager {
                 box-shadow: 0 0 30px rgba(100, 150, 255, 0.4), inset 0 0 30px rgba(100, 150, 255, 0.2);
                 animation: shieldAppear 1s ease-out forwards;
             `;
-            
             document.body.appendChild(shield);
-            
-            setTimeout(() => {
-                shield.remove();
-                resolve();
-            }, 1000);
+            setTimeout(() => { shield.remove(); resolve(); }, 1000);
         });
     }
 
@@ -764,7 +798,6 @@ class UIManager {
                 border-radius: 50%; pointer-events: none; z-index: 2000;
                 animation: extraLifeGlow 1.5s ease-out forwards;
             `;
-            
             const heart = document.createElement('div');
             heart.style.cssText = `
                 position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -772,15 +805,9 @@ class UIManager {
                 animation: heartFloat 1.5s ease-out forwards;
             `;
             heart.textContent = '💖';
-            
             document.body.appendChild(glow);
             document.body.appendChild(heart);
-            
-            setTimeout(() => {
-                glow.remove();
-                heart.remove();
-                resolve();
-            }, 1500);
+            setTimeout(() => { glow.remove(); heart.remove(); resolve(); }, 1500);
         });
     }
 
@@ -796,13 +823,8 @@ class UIManager {
                 box-shadow: 0 0 40px rgba(80, 130, 200, 0.3);
                 animation: shieldBlock 1s ease-out forwards;
             `;
-            
             document.body.appendChild(shield);
-            
-            setTimeout(() => {
-                shield.remove();
-                resolve();
-            }, 1000);
+            setTimeout(() => { shield.remove(); resolve(); }, 1000);
         });
     }
 
@@ -816,7 +838,6 @@ class UIManager {
                 border-radius: 50%; pointer-events: none; z-index: 2000;
                 animation: promoteGlow 1.5s ease-out forwards;
             `;
-            
             const crown = document.createElement('div');
             crown.style.cssText = `
                 position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -824,55 +845,9 @@ class UIManager {
                 animation: crownDrop 1.5s ease-out forwards;
             `;
             crown.textContent = '👑';
-            
             document.body.appendChild(glow);
             document.body.appendChild(crown);
-            
-            setTimeout(() => {
-                glow.remove();
-                crown.remove();
-                resolve();
-            }, 1500);
-        });
-    }
-
-    async showCinematicKillEffect(target) {
-        // Called when someone is killed - dramatic effect
-        return new Promise((resolve) => {
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(139, 0, 0, 0.2); pointer-events: none; z-index: 2000;
-                animation: fadeIn 0.2s ease;
-            `;
-            document.body.appendChild(overlay);
-            
-            document.body.style.animation = 'shake 0.3s ease-out';
-            
-            setTimeout(() => {
-                overlay.style.animation = 'fadeOut 0.5s ease forwards';
-                setTimeout(() => overlay.remove(), 500);
-                document.body.style.animation = '';
-                resolve();
-            }, 800);
-        });
-    }
-
-    async showCinematicInfectEffect() {
-        return new Promise((resolve) => {
-            const overlay = document.createElement('div');
-            overlay.style.cssText = `
-                position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-                background: rgba(0, 80, 0, 0.15); pointer-events: none; z-index: 2000;
-                animation: fadeIn 0.3s ease;
-            `;
-            document.body.appendChild(overlay);
-            
-            setTimeout(() => {
-                overlay.style.animation = 'fadeOut 0.5s ease forwards';
-                setTimeout(() => overlay.remove(), 500);
-                resolve();
-            }, 1000);
+            setTimeout(() => { glow.remove(); crown.remove(); resolve(); }, 1500);
         });
     }
 
@@ -921,10 +896,6 @@ class UIManager {
                 }, 500);
             }, 3000);
         });
-    }
-
-    async showInstantPredictEffect(target) {
-        return this.showInstantPredictEffect(target);
     }
 
     // ============ DISCUSSION UI ============
@@ -1024,12 +995,14 @@ class UIManager {
             voteBtn.className = 'vote-btn';
             voteBtn.id = `vote-${player.id}`;
             
+            // Use avatar image
             const avatarUrl = this.getAvatarUrl(player);
             const avatarHtml = avatarUrl 
-                ? `<img src="${avatarUrl}" alt="" style="width:30px;height:30px;border-radius:8px;object-fit:cover;display:block;margin:0 auto 5px;">`
-                : `<span style="font-size:30px;display:block;margin-bottom:5px;">${player.avatar || '👤'}</span>`;
+                ? `<img src="${avatarUrl}" alt="" class="vote-btn-avatar" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">`
+                : '';
+            const avatarFallback = `<span class="vote-btn-emoji" style="${avatarUrl ? 'display:none;' : ''}">${player.avatar || '👤'}</span>`;
             
-            voteBtn.innerHTML = `${avatarHtml}<span class="vote-btn-name">${player.name}</span>`;
+            voteBtn.innerHTML = `${avatarHtml}${avatarFallback}<span class="vote-btn-name">${player.name}</span>`;
             
             voteBtn.addEventListener('click', () => {
                 if (window.votingPhase) {
@@ -1190,7 +1163,6 @@ class UIManager {
         `;
         
         document.body.appendChild(resultDiv);
-        
         if (eliminated) audioManager.playSoundEffect('eliminate');
         
         setTimeout(() => {
@@ -1235,7 +1207,7 @@ class UIManager {
         }, 3000);
     }
 
-    // ============ GAME RESULT WITH MVP ============
+    // ============ GAME RESULT WITH MVP - AVATAR FIX ============
     showGameResult() {
         gameState.stopTimer();
         this.clearAllEffects();
@@ -1274,22 +1246,20 @@ class UIManager {
             
             let html = '';
             
-            // MVP Section
             if (mvp.player) {
                 html += `
                     <div style="text-align: center; margin-bottom: 20px; padding: 15px; 
                          background: rgba(201, 168, 76, 0.1); border: 1px solid var(--gold); border-radius: 15px;">
                         <div style="font-size: 50px; margin-bottom: 5px;">🏆</div>
-                        <h3 style="color: var(--gold); margin-bottom: 5px;">MVP</h3>
+                        <h3 style="color: var(--gold); margin-bottom: 5px;">${langManager.get('result_mvp')}</h3>
                         <p style="color: var(--ghost-glow); font-size: 20px; font-weight: bold;">${mvp.player.name}</p>
                         <p style="color: var(--text-muted); font-size: 14px;">
-                            ${langManager.currentLanguage === 'id' ? 'Skor Kontribusi' : 'Contribution Score'}: ${mvp.score}
+                            ${langManager.get('result_contribution_score')}: ${mvp.score}
                         </p>
                     </div>
                 `;
             }
             
-            // Role Reveals
             html += `<h3 style="color: var(--gold); margin-bottom: 15px; text-align: center;">${langManager.get('result_role_reveals')}</h3>`;
             
             ranking.forEach(({ player, score }) => {
@@ -1298,10 +1268,16 @@ class UIManager {
                     ? `<img src="${roleData.iconUrl}" alt="" style="width:30px;height:30px;object-fit:contain;">` 
                     : roleData.icon;
                 
+                // USE AVATAR IMAGE - not emoji
+                const avatarUrl = this.getAvatarUrl(player);
+                const avatarHtml = avatarUrl
+                    ? `<img src="${avatarUrl}" alt="" class="player-avatar-img" style="width:40px;height:40px;border-radius:8px;object-fit:cover;border:2px solid var(--border-glow);">`
+                    : `<span style="font-size:24px;">${player.avatar || '👤'}</span>`;
+                
                 html += `
                     <div class="role-reveal">
                         <div class="player-info">
-                            <span style="font-size: 24px;">${player.avatar || '👤'}</span>
+                            ${avatarHtml}
                             <span class="player-name">${player.name}</span>
                         </div>
                         <div class="player-role">
@@ -1332,6 +1308,28 @@ class UIManager {
         }
         
         audioManager.playTrack(gameState.winner === 'villagers' ? 'victory' : 'defeat');
+    }
+
+    // ============ MULTIPLAYER UI METHODS ============
+    showRoomCreatedUI(roomId, settings) {
+        // Room code display handled in main.js showMultiplayerLobby
+    }
+
+    updateLobbyFromMultiplayer(players) {
+        gameState.players = players;
+        this.updateLobbyPlayers(players);
+    }
+
+    addMultiplayerPlayer(player) {
+        if (!gameState.players.find(p => p.id === player.id)) {
+            gameState.players.push(player);
+        }
+        this.updateLobbyPlayers(gameState.players);
+    }
+
+    removeMultiplayerPlayer(playerId) {
+        gameState.players = gameState.players.filter(p => p.id !== playerId);
+        this.updateLobbyPlayers(gameState.players);
     }
 
     // ============ UTILITY ============
@@ -1449,18 +1447,18 @@ class UIManager {
                 100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
             }
             @keyframes clawSlash {
-                0% { opacity: 1; transform: rotate(var(--rotate, -20deg)) scale(0.5); }
-                50% { opacity: 0.8; transform: rotate(var(--rotate, -20deg)) scale(1.2); }
-                100% { opacity: 0; transform: rotate(var(--rotate, -20deg)) scale(1); }
+                0% { opacity: 1; transform: rotate(-20deg) scale(0.5); }
+                50% { opacity: 0.8; transform: rotate(-20deg) scale(1.2); }
+                100% { opacity: 0; transform: rotate(-20deg) scale(1); }
             }
             @keyframes tendrilGrow {
-                0% { transform: translate(-50%, -100%) rotate(var(--r, 0deg)) scaleY(0); opacity: 0; }
-                50% { transform: translate(-50%, -100%) rotate(var(--r, 0deg)) scaleY(1.5); opacity: 1; }
-                100% { transform: translate(-50%, -100%) rotate(var(--r, 0deg)) scaleY(1); opacity: 0; }
+                0% { transform: translate(-50%, -100%) rotate(0deg) scaleY(0); opacity: 0; }
+                50% { transform: translate(-50%, -100%) rotate(0deg) scaleY(1.5); opacity: 1; }
+                100% { transform: translate(-50%, -100%) rotate(0deg) scaleY(1); opacity: 0; }
             }
             @keyframes selectionPulse {
-                0%, 100% { border-color: rgba(201, 168, 76, 0.5); }
-                50% { border-color: rgba(201, 168, 76, 1); }
+                0%, 100% { border-color: rgba(201, 168, 76, 0.4); box-shadow: 0 0 5px rgba(201, 168, 76, 0.1); }
+                50% { border-color: rgba(201, 168, 76, 0.8); box-shadow: 0 0 12px rgba(201, 168, 76, 0.3); }
             }
         `;
         

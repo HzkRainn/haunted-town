@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Haunted Town - Mystery Survival Game</title>
     
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👻</text></svg>">
-    <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👻</text></svg>">
+    <!-- Favicon - Ghost Role Icon -->
+    <link rel="icon" type="image/png" href="https://img.magnific.com/premium-vector/halloween-ghost-icon-transparent-background_929446-153.jpg">
+    <link rel="shortcut icon" type="image/png" href="https://img.magnific.com/premium-vector/halloween-ghost-icon-transparent-background_929446-153.jpg">
     
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/profile.css">
@@ -17,13 +17,30 @@
     <link rel="stylesheet" href="css/discussion.css">
 </head>
 <body>
-    <!-- Background overlay dengan efek scanlines -->
+    <!-- Network Status Bar -->
+    <div id="network-bar">
+        <div class="network-info">
+            <span class="network-dot" id="network-dot"></span>
+            <span id="network-ping">--ms</span>
+        </div>
+        <div class="online-info">
+            <span>🟢</span>
+            <span id="online-count">0</span>
+            <span>online</span>
+        </div>
+    </div>
+    
+    <!-- Leave Match Button (hidden by default) -->
+    <button id="leave-match-btn" class="leave-match-btn" style="display: none;" title="Leave Match">
+        <span class="leave-match-icon">🚪</span>
+        <span class="leave-match-text">Leave</span>
+    </button>
+    
+    <!-- Background overlay -->
     <div id="background-overlay"></div>
     
-    <!-- Background music element -->
+    <!-- Audio elements -->
     <audio id="bg-music" loop preload="auto"></audio>
-    
-    <!-- Sound effects -->
     <audio id="sfx-hover" preload="auto"></audio>
     <audio id="sfx-click" preload="auto"></audio>
     <audio id="sfx-night" preload="auto"></audio>
@@ -36,7 +53,11 @@
         <div id="profile-screen" class="screen active">
             <div class="profile-setup">
                 <div class="haunted-title">
-                    <h1 id="profile-title">👻 HAUNTED TOWN 🏚️</h1>
+                    <h1 id="profile-title">
+                        <img src="https://game-icons.net/icons/ffffff/000000/1x1/lorc/spectre.png" alt="Spectre" class="title-icon">
+                        HAUNTED TOWN
+                        <img src="https://cdn-icons-png.flaticon.com/512/619/619153.png" alt="Haunted House" class="title-icon">
+                    </h1>
                     <p class="subtitle" id="profile-subtitle">Mystery Survival Game</p>
                 </div>
                 <div class="profile-card">
@@ -47,22 +68,40 @@
                         <p class="avatar-label" id="profile-choose-avatar">Choose Your Avatar</p>
                         <div class="avatar-options">
                             <button class="avatar-btn" data-avatar="🧑">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=male1&backgroundColor=b6e3f4" alt="Avatar 1" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=male1&backgroundColor=b6e3f4" alt="Avatar 1" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                             <button class="avatar-btn" data-avatar="👩">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=female1&backgroundColor=d1d4f9" alt="Avatar 2" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=female1&backgroundColor=d1d4f9" alt="Avatar 2" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                             <button class="avatar-btn" data-avatar="🧔">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=male2&backgroundColor=c0aede" alt="Avatar 3" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=male2&backgroundColor=c0aede" alt="Avatar 3" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                             <button class="avatar-btn" data-avatar="👱">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=female2&backgroundColor=ffd5dc" alt="Avatar 4" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=female2&backgroundColor=ffd5dc" alt="Avatar 4" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                             <button class="avatar-btn" data-avatar="👴">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=elder1&backgroundColor=ffdfbf" alt="Avatar 5" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=elder1&backgroundColor=ffdfbf" alt="Avatar 5" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                             <button class="avatar-btn" data-avatar="👵">
-                                <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=elder2&backgroundColor=e8e1d5" alt="Avatar 6" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=elder2&backgroundColor=e8e1d5" alt="Avatar 6" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="🧙">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=wizard&backgroundColor=d4c5f9" alt="Avatar 7" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="🧛">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=vampire&backgroundColor=c0a0a0" alt="Avatar 8" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="🧝">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=elf&backgroundColor=c0d4a0" alt="Avatar 9" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="🧟">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=zombie&backgroundColor=a0c0a0" alt="Avatar 10" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="👮">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=officer&backgroundColor=a0a0d4" alt="Avatar 11" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
+                            </button>
+                            <button class="avatar-btn" data-avatar="👷">
+                                <img src="https://api.dicebear.com/9.x/avataaars/svg?seed=worker&backgroundColor=d4a040" alt="Avatar 12" style="width:100%;height:100%;border-radius:10px;object-fit:cover;">
                             </button>
                         </div>
                     </div>
@@ -76,7 +115,7 @@
                         <span class="btn-glow"></span>
                     </button>
                 </div>
-                <p class="version-text" id="profile-version">v1.0 - Beta</p>
+                <p class="version-text" id="profile-version">v2.0 - Multiplayer</p>
             </div>
         </div>
 
@@ -102,26 +141,32 @@
                         <h2 id="menu-campaign">CAMPAIGN</h2>
                         <p id="menu-campaign-desc">Story-driven mystery adventure</p>
                         <p class="menu-detail" id="menu-campaign-detail1">• Character Backstories</p>
-                        <p class="menu-detail" id="menu-campaign-detail2">• 85s Discussion Time</p>
+                        <p class="menu-detail" id="menu-campaign-detail2">• 85s Discussion + Matchmaking</p>
                         <div class="menu-card-glow"></div>
                     </button>
                     <button class="menu-card" data-menu="quick-play">
                         <div class="menu-icon">⚡</div>
                         <h2 id="menu-quick-play">QUICK PLAY</h2>
                         <p id="menu-quick-play-desc">Fast 35-second discussion rounds</p>
-                        <p class="menu-detail" id="menu-quick-play-detail1">• 5 Players Only</p>
+                        <p class="menu-detail" id="menu-quick-play-detail1">• 5 Players + Matchmaking</p>
                         <p class="menu-detail" id="menu-quick-play-detail2">• No Backstory</p>
                         <div class="menu-card-glow"></div>
                     </button>
-                    <button class="menu-card" data-menu="options">
-                        <div class="menu-icon">⚙️</div>
-                        <h2 id="menu-options">OPTIONS</h2>
-                        <p id="menu-options-desc">Settings & Volume Control</p>
-                        <p class="menu-detail" id="menu-options-detail1">• Background Music</p>
-                        <p class="menu-detail" id="menu-options-detail2">• Language Settings</p>
+                    <button class="menu-card" data-menu="custom-room">
+                        <div class="menu-icon">🌐</div>
+                        <h2 id="menu-custom-room">CUSTOM ROOM</h2>
+                        <p id="menu-custom-room-desc">Create or join online rooms</p>
+                        <p class="menu-detail" id="menu-custom-room-detail1">• Full Multiplayer</p>
+                        <p class="menu-detail" id="menu-custom-room-detail2">• Custom Rules & Settings</p>
                         <div class="menu-card-glow"></div>
                     </button>
                 </div>
+                <button class="menu-card" data-menu="options" style="max-width: 300px; margin: 25px auto 0; display: block;">
+                    <div class="menu-icon">⚙️</div>
+                    <h2 id="menu-options">OPTIONS</h2>
+                    <p id="menu-options-desc">Settings, Audio & Language</p>
+                    <div class="menu-card-glow"></div>
+                </button>
                 <div class="menu-footer">
                     <p class="menu-hint" id="menu-hint">Select a game mode to begin your haunted adventure...</p>
                 </div>
@@ -181,6 +226,85 @@
             </div>
         </div>
 
+        <!-- ============ CUSTOM ROOM SCREEN ============ -->
+        <div id="custom-room-screen" class="screen">
+            <div class="custom-room-container">
+                <button id="back-from-custom-room" class="back-btn">← <span id="custom-room-back">Back to Menu</span></button>
+                <h2 id="custom-room-title">🌐 CUSTOM ROOM</h2>
+                
+                <div class="room-tabs">
+                    <button class="room-tab active" data-tab="create">Create Room</button>
+                    <button class="room-tab" data-tab="join">Join Room</button>
+                </div>
+                
+                <div class="room-panel active" id="create-room-panel">
+                    <div class="room-form">
+                        <div class="form-group">
+                            <label>Room Name</label>
+                            <input type="text" id="room-name-input" placeholder="Enter room name..." maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label>Max Players</label>
+                            <div class="player-count-toggle">
+                                <button class="count-toggle-btn active" data-count="5">5 Players</button>
+                                <button class="count-toggle-btn" data-count="10">10 Players</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Game Duration</label>
+                            <div class="duration-toggle">
+                                <button class="duration-btn active" data-duration="quick">Quick (35s)</button>
+                                <button class="duration-btn" data-duration="normal">Normal (85s)</button>
+                                <button class="duration-btn" data-duration="long">Long (120s)</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Enabled Roles</label>
+                            <div class="roles-grid" id="roles-grid"></div>
+                        </div>
+                        <button id="create-room-btn" class="haunted-btn">
+                            <span>CREATE ROOM</span>
+                            <span class="btn-glow"></span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="room-panel" id="join-room-panel">
+                    <div class="room-form">
+                        <div class="form-group">
+                            <label>Room Code</label>
+                            <input type="text" id="room-code-input" placeholder="Enter room code..." maxlength="8" style="text-transform: uppercase; letter-spacing: 3px; text-align: center; font-size: 24px;">
+                        </div>
+                        <button id="join-room-btn" class="haunted-btn">
+                            <span>JOIN ROOM</span>
+                            <span class="btn-glow"></span>
+                        </button>
+                        <div id="join-error" class="error-message hidden"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ MATCHMAKING SCREEN ============ -->
+        <div id="matchmaking-screen" class="screen">
+            <div class="matchmaking-container">
+                <button id="back-from-matchmaking" class="back-btn">← <span>Back to Menu</span></button>
+                <h2>🔍 Finding Players...</h2>
+                <div class="matchmaking-spinner"></div>
+                <p id="matchmaking-status">Waiting for players to join...</p>
+                <div class="matchmaking-players" id="matchmaking-players"></div>
+                <div class="matchmaking-timer">
+                    <span>Time remaining: </span>
+                    <span id="matchmaking-time">3:00</span>
+                </div>
+                <div class="matchmaking-actions">
+                    <button id="skip-matchmaking-btn" class="haunted-btn secondary-btn">
+                        <span>Skip & Play with AI</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- ============ PLAYER SELECT SCREEN ============ -->
         <div id="player-select-screen" class="screen">
             <div class="player-select-container">
@@ -202,7 +326,7 @@
             </div>
         </div>
 
-        <!-- ============ STORY SCREEN (CAMPAIGN) ============ -->
+        <!-- ============ STORY SCREEN ============ -->
         <div id="story-screen" class="screen">
             <div class="story-container">
                 <div class="story-header">
@@ -235,7 +359,6 @@
         <!-- ============ GAME LOBBY SCREEN ============ -->
         <div id="lobby-screen" class="screen">
             <div class="lobby-container">
-                <!-- Header dengan timer dan phase indicator -->
                 <div class="lobby-header">
                     <div class="round-info">
                         <span class="round-label" id="lobby-round">Round</span>
@@ -251,17 +374,12 @@
                     </div>
                 </div>
                 
-                <!-- Timer bar -->
                 <div class="timer-bar">
                     <div class="timer-bar-fill"></div>
                 </div>
                 
-                <!-- Player grid -->
-                <div class="lobby-players" id="lobby-players">
-                    <!-- Player slots digenerate oleh JavaScript -->
-                </div>
+                <div class="lobby-players" id="lobby-players"></div>
                 
-                <!-- Role info untuk player (HANYA ROLE SENDIRI YANG TERLIHAT) -->
                 <div class="player-role-info" id="player-role-info">
                     <div class="role-icon" id="player-role-icon">❓</div>
                     <div class="role-details">
@@ -273,35 +391,26 @@
                     </div>
                 </div>
                 
-                <!-- Action buttons -->
-                <div class="action-buttons" id="action-buttons">
-                    <!-- Action buttons digenerate berdasarkan role -->
-                </div>
+                <div class="action-buttons" id="action-buttons"></div>
                 
-                <!-- Discussion chat area (hidden by default) -->
                 <div id="discussion-chat" class="discussion-chat hidden">
                     <div class="chat-header">
                         <span class="chat-title" id="lobby-chat-title">💬 TOWN DISCUSSION</span>
                         <span class="chat-hint" id="lobby-chat-hint">Share your thoughts...</span>
                     </div>
-                    <div class="chat-messages" id="chat-messages">
-                        <!-- Chat messages digenerate -->
-                    </div>
+                    <div class="chat-messages" id="chat-messages"></div>
                     <div class="chat-input-area">
                         <input type="text" id="chat-input" placeholder="Type your message..." maxlength="200" autocomplete="off">
                         <button id="send-message" class="haunted-btn">Send</button>
                     </div>
                 </div>
                 
-                <!-- Voting panel (hidden by default) -->
                 <div id="voting-panel" class="voting-panel hidden">
                     <div class="voting-header">
                         <h3 id="lobby-vote-title">🗳️ VOTE TO ELIMINATE</h3>
                         <p class="voting-instruction" id="lobby-vote-instruction">Select a player to vote out of the town</p>
                     </div>
-                    <div class="vote-options" id="vote-options">
-                        <!-- Vote buttons digenerate -->
-                    </div>
+                    <div class="vote-options" id="vote-options"></div>
                     <div class="skip-vote-container">
                         <div class="skip-vote-divider">
                             <span class="divider-line"></span>
@@ -324,9 +433,7 @@
                 <div class="result-icon">🏆</div>
                 <h2 id="result-title">Game Over</h2>
                 <p id="result-subtitle"></p>
-                <div id="result-details" class="result-details">
-                    <!-- Role reveals ditampilkan di sini -->
-                </div>
+                <div id="result-details" class="result-details"></div>
                 <div class="result-actions">
                     <button id="play-again" class="haunted-btn">
                         <span id="result-play-again">🔄 PLAY AGAIN</span>
@@ -360,6 +467,7 @@
     <script src="js/discussionPhase.js"></script>
     <script src="js/voting.js"></script>
     <script src="js/audio.js"></script>
+    <script src="js/multiplayer.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/main.js"></script>
 </body>
